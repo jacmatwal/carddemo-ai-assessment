@@ -1,0 +1,7 @@
+# Human Review Log
+
+Checks done by a human reviewer on the assessment docs, newest last. Agent mistakes found in review go to [04-agent-failure-log.md](04-agent-failure-log.md) with Caught by `Human review`.
+
+| Date | Reviewer | What was checked | Result |
+|---|---|---|---|
+| 2026-12-20 | Jacob Walker | V3, V4, V5 citations (CBTRN02C.cbl 403-420) and P5 (547-552) against 03-business-rules.md | Citations exact; logic matches the doc; F1 mechanism confirmed by reading the code. |

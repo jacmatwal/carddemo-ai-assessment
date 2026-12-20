@@ -1,0 +1,10 @@
+START OF EXECUTION OF PROGRAM CBTRN02C
+TCATBAL record not found for key : 00000000001010001.. Creating.
+TCATBAL record not found for key : 00000000002020001.. Creating.
+TCATBAL record not found for key : 00000000004010001.. Creating.
+TCATBAL record not found for key : 00000000005010001.. Creating.
+TCATBAL record not found for key : 00000000007010001.. Creating.
+TCATBAL record not found for key : 00000000008010001.. Creating.
+TRANSACTIONS PROCESSED :000000010
+TRANSACTIONS REJECTED  :000000002
+END OF EXECUTION OF PROGRAM CBTRN02C

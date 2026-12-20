@@ -1,0 +1,7 @@
+setting | data | files identical to std-ibm | differing files
+std-mvs | sample | 7 of 7 | none
+std-mvs | synthetic | 7 of 7 | none
+std-default | sample | 7 of 7 | none
+std-default | synthetic | 7 of 7 | none
+ibm-defaultbyte0 | sample | 6 of 7 | transact.txt
+ibm-defaultbyte0 | synthetic | 5 of 7 | tcatbal.txt transact.txt

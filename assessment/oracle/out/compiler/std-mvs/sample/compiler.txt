@@ -1,0 +1,4 @@
+cobc (GnuCOBOL) 3.1.2.0
+indexed file handler     : BDB
+gnucobol3	3.1.2-5.1ubuntu1
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
