@@ -234,7 +234,7 @@ Run from the repo root. Inside table cells, `\|` stands for a plain `|`. Offsets
 | C1 | `for w in 'GO TO' THRU 'ALTER ' EVALUATE 'ON SIZE ERROR' ROUNDED; do grep -c -- "$w" app/cbl/CBTRN02C.cbl; done` | 0 each |
 | C2 | `wc -l < app/cbl/CBTRN02C.cbl` | 731 |
 | C3 | `for w in DALYTRAN-PROC-TS ACCT-ACTIVE-STATUS ACCT-CASH-CREDIT-LIMIT; do grep -c $w app/cbl/CBTRN02C.cbl; done` | 0 each |
-| C4 | `cut -c143 app/data/ASCII/dailytran.txt \| sort \| uniq -c` | only `{ A–I } J–R` occur |
+| C4 | `cut -c143 app/data/ASCII/dailytran.txt \| sort -u \| awk '{s=s $0} END{print s, NR}'` | 20 distinct last bytes: `{`, A–I, `}`, J–R |
 | C5 | `wc -l < app/data/ASCII/dailytran.txt` | 300 |
 | C6 | `awk '{c=substr($0,143,1); print substr($0,17,2), (c ~ /[}J-R]/ ? "neg" : "pos")}' app/data/ASCII/dailytran.txt \| sort \| uniq -c` | 250 `01 pos`, 50 `03 neg` |
 | C7 | `cut -c133-143 app/data/ASCII/dailytran.txt \| grep -c '^0000000000[{}]$'` | 0 |

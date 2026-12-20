@@ -36,7 +36,7 @@ Before reporting a step done:
 
 1. **Self-check**
    - Re-open 5 randomly chosen citations from the doc you just wrote and confirm the cited lines say what the doc claims, and that each link's path and line numbers are correct.
-   - Re-run every count command and confirm the numbers match.
+   - Re-run every count command with `python3 -I assessment/scripts/check_appendix.py <doc>`. It runs each command as GitHub renders it and compares the numbers. Every row must be MATCH. Fix or hand-check any REVIEW, ERROR or SKIP row, and say which in the report.
    - Log any failure with Caught by: `Self-check`.
 2. **Auditor**
    - After the self-check, run the `auditor` subagent ([.claude/agents/auditor.md](.claude/agents/auditor.md)) on the doc. It is read-only and never fixes anything. It checks every rule in `03-business-rules.md` and 10 random claims in any other doc.

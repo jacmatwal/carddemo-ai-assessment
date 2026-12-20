@@ -245,4 +245,4 @@ Run from the repo root. Inside table cells, `\|` stands for a plain `|`.
 | ID | Command | Result |
 |---|---|---|
 | C34 | `awk -F'\|' '/^[\|] (CO\|CB)/ && $5 ~ /R/' assessment/02-dependency-map.md \| wc -l` (column 5 = CARDXREF; CBSTM03A + CBSTM03B share one row) | 11 |
-| C35 | `awk -F'\|' '/^[\|] (CO\|CB)/ {for(i=3;i<=12;i++) if($i ~ /(^\|[^A-Za-z])[WUD]([^A-Za-z]\|$)/) print $2"\|"i}' assessment/02-dependency-map.md` lists writers per column; only columns 3 (ACCTDATA) and 7 (TRANSACT) have both CO* and CB* writers | 2 files |
+| C35 | `awk -F'\|' '/^[\|] (CO\|CB)/ {for(i=3;i<=12;i++) if($i ~ /(^\|[^A-Za-z])[WUD]([^A-Za-z]\|$)/) print $2"\|"i}' assessment/02-dependency-map.md \| awk -F'\|' '{w[$2]=w[$2] $1} END{for(k in w) if (w[k] ~ / CO/ && w[k] ~ / CB/) {print "column", k; n++}; print n, "files"}'` lists the columns that have both CO* and CB* writers | 2 files: columns 3 (ACCTDATA) and 7 (TRANSACT) |

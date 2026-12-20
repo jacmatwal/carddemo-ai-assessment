@@ -221,23 +221,23 @@ Run from the repo root. `! -name '.*'` excludes `.gitkeep` placeholders. Inside 
 | C19 | `grep -c 'DEFINE MAPSET' app/csd/CARDDEMO.CSD` | 17 |
 | C20 | `grep -hoE 'PGM=(CB\|CO)[A-Z0-9]+' app/jcl/* app/proc/* \| wc -l` | 12 |
 | C21 | `wc -l < app/data/ASCII/dailytran.txt` | 300 |
-| C22 | `comm -12 <(awk '{print substr($0,263,16)}' app/data/ASCII/dailytran.txt \| sort -u) <(cut -c1-16 app/data/ASCII/cardxref.txt \| sort -u) \| wc -l` (distinct cards in dailytran: same command without `comm`) | 50 of 50 |
+| C22 | `comm -12 <(awk '{print substr($0,263,16)}' app/data/ASCII/dailytran.txt \| sort -u) <(cut -c1-16 app/data/ASCII/cardxref.txt \| sort -u) \| wc -l; awk '{print substr($0,263,16)}' app/data/ASCII/dailytran.txt \| sort -u \| wc -l` (found in cardxref; distinct in dailytran) | 50 of 50 |
 | C23 | `cut -c18-28 app/data/ASCII/tcatbal.txt \| grep -c '^0000000000{$'` | 50 of 50 |
 | C24 | `grep -c '^DEFAULT' app/data/ASCII/discgrp.txt` | 17 |
-| C25 | per module: `find $d -type f ! -name '.*' \| wc -l`; `find $d/cbl -type f \| wc -l`; `grep -lE 'EXEC +CICS' $d/cbl/* \| wc -l`; `find $d -path '*/bms/*' -type f \| wc -l`; same for `*/jcl/*`, `*/cpy/*` | see §1.2 |
+| C25 | `for d in app/app-authorization-ims-db2-mq app/app-transaction-type-db2 app/app-vsam-mq; do echo $d $(find $d -type f ! -name '.*' \| wc -l) $(find $d/cbl -type f ! -name '.*' \| wc -l) $(grep -lE 'EXEC +CICS' $d/cbl/* \| wc -l) $(find $d -path '*/bms/*' -type f ! -name '.*' \| wc -l) $(find $d -path '*/jcl/*' -type f ! -name '.*' \| wc -l) $(find $d -path '*/cpy/*' -type f ! -name '.*' \| wc -l); done` (files, COBOL, CICS, BMS, JCL, copybooks) | 40 8 4 2 5 9; 27 3 2 2 3 2; 4 2 2 0 0 0 (the §1.2 table) |
 | C26 | `grep -rlE 'COPY +UNUSED1Y' app \| wc -l` | 0 |
-| C27 | `grep -cE 'EXEC +CICS +LINK' app/cbl/* \| awk -F: '{s+=$2} END{print s}'`; LINK is also absent on continuation lines: `grep -nE '^ +LINK +PROGRAM' app/cbl/* \| wc -l` | 0; 0 |
+| C27 | `grep -cE 'EXEC +CICS +LINK' app/cbl/* \| awk -F: '{s+=$2} END{print s}'; grep -nE '^ +LINK +PROGRAM' app/cbl/* \| wc -l` (the second part checks continuation lines) | 0; 0 |
 | C28 | `grep -rln CBTRN01C app/jcl app/proc app/scheduler \| wc -l` | 0 |
-| C29 | `grep -cE 'GO TO' app/cbl/*` | per program, §2.3 |
-| C30 | `grep -nE 'RECLN\|Record Length' app/cpy/CV*.cpy` | 11 lines; values match §3.1 |
+| C29 | `grep -cE 'GO TO' app/cbl/* \| grep -v ':0$'; grep -cE 'GO TO' app/cbl/* \| grep -c ':0$'` | COACTUPC 51, COCRDUPC 21, COCRDLIC 16, CBSTM03A 15, CBSTM03B 13, COACTVWC 9, COCRDSLC 9, CORPT00C 1; 23 programs have none |
+| C30 | `grep -nE 'RECLN\|Record Length' app/cpy/CV*.cpy; grep -hE 'RECLN\|Record Length' app/cpy/CV*.cpy \| wc -l` | 11 lines; values match §3.1 |
 | C31 | `grep -rln COCRDSEC app \| wc -l` | 1 (CSD only) |
 | C32 | `grep -cE '^ +COPY ' app/cbl/CBTRN02C.cbl` | 5 |
 | C33 | `wc -l < app/cbl/CBTRN02C.cbl` | 731 |
-| C36 | `grep -hoE 'EXEC +(PGM\|PROC)=[A-Z0-9$#@]+' app/jcl/* app/proc/* \| sed -E 's/EXEC +//' \| sort \| uniq -c \| sort -rn` (sum the counts for the total) | 105 steps: IDCAMS 62, SDSF 8, IEBGENER 6, SORT 5, IEFBR14 5, PROC=REPROC 4, CBTRN03C 2, and 1 each for IKJEFT1B, FTP, DFHCSDUP, COBSWAIT, CBTRN02C, CBSTM03A, CBIMPORT, CBEXPORT, CBCUS01C, CBACT01C–04C |
+| C36 | `grep -hoE 'EXEC +(PGM\|PROC)=[A-Z0-9$#@]+' app/jcl/* app/proc/* \| sed -E 's/EXEC +//' \| sort \| uniq -c \| sort -rn \| awk '{t+=$1; print} END{print "total", t}'` | 105 steps: IDCAMS 62, SDSF 8, IEBGENER 6, SORT 5, IEFBR14 5, PROC=REPROC 4, CBTRN03C 2, and 1 each for IKJEFT1B, FTP, DFHCSDUP, COBSWAIT, CBTRN02C, CBSTM03A, CBIMPORT, CBEXPORT, CBCUS01C, CBACT01C–04C |
 | C37 | `grep -nE '9150\|PERFORM 9100' app/cbl/COCRDSLC.cbl` | 728 (`PERFORM 9100…`), 779 and 810 (the 9150 paragraph and its exit); no `PERFORM 9150` |
 | C38 | `grep -oE 'DEFINE [A-Z]+' app/csd/CARDDEMO.CSD \| sort \| uniq -c` | FILE 8, LIBRARY 2, MAPSET 17, PROGRAM 18, TDQUEUE 1, TRANSACTION 18 |
 | C39 | `find app/catlg app/ctl -type f ! -name '.*' \| xargs wc -l` | `LISTCAT.txt` 3,956 lines; `REPROCT.ctl` 15 lines |
 | C40 | `grep -lE "COPY +'?COCOM01Y" app/cbl/* \| wc -l` | 17 |
 | C41 | `cmp app/data/EBCDIC/AWS.M2.CARDDEMO.ACCDATA.PS app/data/EBCDIC/AWS.M2.CARDDEMO.ACCTDATA.PS && echo identical; grep -rl ACCDATA app \| wc -l` | identical; 0 |
-| C42 | `grep -rlE 'TRANTYPE\.BKUP\|TRANCATG\.PS\.BKUP\|DISCGRP\.BKUP' app/jcl app/proc` | `app/jcl/DEFGDGD.jcl` only |
+| C42 | `grep -rlE 'TRANTYPE\.BKUP\|TRANCATG\.PS\.BKUP\|DISCGRP\.BKUP' app/jcl app/proc \| awk '{print} END{print NR, "file"}'` | 1 file: `app/jcl/DEFGDGD.jcl` |
 | C43 | `for x in COACTVWC:LIT-CARDFILENAME COACTVWC:LIT-CARDFILENAME-ACCT-PATH COACTUPC:LIT-CARDFILENAME COACTUPC:LIT-CARDFILENAME-ACCT-PATH COCRDLIC:LIT-CARD-FILE-ACCT-PATH COCRDUPC:LIT-CARDFILENAME-ACCT-PATH CORPT00C:WS-TRANSACT-FILE; do grep -cE "${x#*:}([^-A-Z]\|$)" app/cbl/${x%%:*}.cbl; done` | 1 each (the declaration only) |
