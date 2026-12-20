@@ -17,24 +17,34 @@ This repo is a fork of https://github.com/aws-samples/aws-mainframe-modernizatio
 - `assessment/rebuild/` – Python rebuild of one module plus parity tests (Days 5–6)
 - `assessment/skills/legacy-assessment/SKILL.md` – reusable assessment skill (Day 7)
 - `assessment/README.md` – case study (Day 7)
+- `.claude/agents/auditor.md` – read-only auditor subagent used by the verification gate
 
 ## Ground rules
 
-1. Never edit upstream files. All new work goes under `assessment/`. The only exception: on Day 7, add a short banner at the top of the root `README.md` linking to `assessment/README.md`.
+1. Never edit upstream files. All new work goes under `assessment/`. Exceptions: agent definitions in `.claude/agents/`, this `CLAUDE.md`, and on Day 7 a short banner at the top of the root `README.md` linking to `assessment/README.md`.
 2. Every factual claim about the code cites its source as a relative link with line anchors, so it opens the exact lines on GitHub. From a file in `assessment/`, write it like `[EXAMPLE.cbl:120-148](../app/cbl/EXAMPLE.cbl#L120-L148)`. If you can't cite it, don't write it.
 3. Keep facts and inferences apart. Label inferences `Inference (High/Med/Low):`.
 4. Count, don't estimate. Use shell commands (find, wc, grep) for any number, and list the commands in an appendix at the bottom of the doc.
 5. When unsure, write `UNKNOWN` and add it to an Open Questions section. Never guess a program name, field, file or rule.
-6. Log mistakes. Whenever I correct you or a check fails, append to `assessment/04-agent-failure-log.md`: date, what was claimed, what is actually true, how it was caught, category, and how to prevent it next time.
+6. Log mistakes. Whenever I correct you or a check fails, append to `assessment/04-agent-failure-log.md`: date, what was claimed, what is actually true, how it was caught, who caught it (Caught by), category, and how to prevent it next time.
 7. Tables over paragraphs. No marketing language.
 8. Commit at the end of each step with a clear message and push the working branch. Never push to `main`, never force-push.
 
 ## Verification gate (end of every step)
 
 Before reporting a step done:
-- Re-open 5 randomly chosen citations from the doc you just wrote and confirm the cited lines say what the doc claims, and that each link's path and line numbers are correct.
-- Re-run every count command and confirm the numbers match.
-- Report pass/fail for each check, and log any failure in the failure log.
+
+1. **Self-check**
+   - Re-open 5 randomly chosen citations from the doc you just wrote and confirm the cited lines say what the doc claims, and that each link's path and line numbers are correct.
+   - Re-run every count command and confirm the numbers match.
+   - Log any failure with Caught by: `Self-check`.
+2. **Auditor**
+   - After the self-check, run the `auditor` subagent ([.claude/agents/auditor.md](.claude/agents/auditor.md)) on the doc. It is read-only and never fixes anything. It checks every rule in `03-business-rules.md` and 10 random claims in any other doc.
+   - Then run `git status` and confirm the auditor changed no files.
+   - Log every FAIL in the failure log with Caught by: `Auditor agent`. If, after re-reading the code, you dispute a FAIL, log it anyway, put the evidence in "What is actually true", and let the human decide.
+   - For each omission it flags, fix the doc or add an Open Question. Log the omission if it made a claim in the doc false or incomplete.
+   - Fix confirmed FAILs, then re-run the self-check.
+3. **Report** pass/fail for each check, including the auditor's PASS / FAIL / UNCLEAR counts.
 
 ## COBOL reading checklist (common agent mistakes)
 
@@ -50,3 +60,5 @@ Before reporting a step done:
 ## Failure-log categories
 
 Hallucinated name · unresolved copybook · misread PIC/data type · missed control-flow path · wrong CICS semantics · wrong JCL/dataset mapping · overconfident inference · broken citation link · count error · other
+
+Caught by: Self-check · Auditor agent · Human review

@@ -70,6 +70,10 @@ for r in rej:
 print("rejected accounts within the static bound (C12):", {r['acct'] for r in rej} <= set(bound_main()))
 print("rejects that pass the net formula CREDIT + DEBIT + AMT, same prior state (F1):",
       sum(r['limit'] >= r['net'] for r in rej))
+print("records with WS-TEMP-BAL equal to the limit:", sum('temp' in r and r['temp'] == r['limit'] for r in rows),
+      "; credits (amount < 0) rejected:", sum(r['amt'] < 0 for r in rej),
+      "; TCATBAL creates:", sum(r.get('tcat') == 'create' for r in rows),
+      "; TCATBAL updates:", sum(str(r.get('tcat', '')).startswith('update') for r in rows))
 
 
 def first(pred, label):
