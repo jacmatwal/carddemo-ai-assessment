@@ -5,11 +5,11 @@ Open Question 8 in [03-business-rules.md](03-business-rules.md) said the expecte
 | Question | Answer | Where |
 |---|---|---|
 | Does the trace (03 C20) match CBTRN02C on the sample data? | Yes. 24 of 24 checks match; 0 mismatches (C51). There were 23 checks at first; the 24th (record lengths) was added after the audit. | §2 |
-| Was anything in 03 wrong? | No rule, count or expected result in 03 is contradicted. Labels change (§5, §6.5). | §5 |
+| Was anything in 03 wrong? | No rule, count or expected result in 03 is contradicted. Labels change (§5, §6.5, §6.6). | §5, §6.6 |
 | F1 (dailytran.txt line 155) | Confirmed by three oracle runs. | §3 |
 | F9 (CBACT04C skips the last account) | Confirmed: 49 of 50 accounts updated; account 50 is not. | §4 |
 | Does the match depend on GnuCOBOL-specific behaviour? | Not for the bytes compared. No value in the run can come near its field's capacity. `-std=ibm`, `-std=mvs` and `-std=default` give byte-identical outputs, apart from the hundredths of a second in `TRAN-PROC-TS`, which come from the real clock. Only bytes taken from uninitialized WORKING-STORAGE change with compiler settings, and those bytes are excluded from the comparison. | §6 |
-| Rules whose result changes between compiler settings | 2: P2 (FILLER of a TCATBAL record created before the first successful TCATBAL read) and O3 (TRANSACT FILLER). Marked compiler-dependent in 03. | §6.5 |
+| Rules whose result changes between compiler settings | 2: P2 (FILLER of a TCATBAL record created before the first successful TCATBAL read) and O3 (TRANSACT FILLER). Marked compiler-dependent in 03. After reading the IBM manuals, 03 also marks D4 (sign of a zero result) and the §3.6 non-numeric amount compiler-dependent. | §6.5, §6.6 |
 | New facts the trace could not give | 4 (TCATBAL FILLER, TRANSACT FILLER, blank `ACCT-GROUP-ID` in the sample, negative zero after overflow). | §5 |
 
 ## 1. Method
@@ -105,7 +105,7 @@ Inference (High): the last account's interest is written to SYSTRAN and reaches 
 | N1 | The 50 TCATBAL records created in the run have FILLER (bytes 29–50) = 22 zeros. `INITIALIZE` ([L504](../app/cbl/CBTRN02C.cbl#L504)) leaves FILLER alone, so the WORKING-STORAGE record keeps the FILLER of the last record read `INTO` it ([L474](../app/cbl/CBTRN02C.cbl#L474)). Line 1 read a file record, whose FILLER is zeros, before the first create (line 2). | C64 | P2: the "leftover content" inference is confirmed on this run. Fact, from the code ([L474-L478](../app/cbl/CBTRN02C.cbl#L474-L478)): `READ ... INTO` moves data only when the read succeeds, so every record created before the first successful TCATBAL read gets the initial WORKING-STORAGE content instead (spaces under GnuCOBOL, §6.4). Keep excluding it. |
 | N2 | TRANSACT FILLER (bytes 331–350) is 20 spaces under GnuCOBOL. | C64 | O3 / Open Question 6: answered for GnuCOBOL only. Initial WORKING-STORAGE content is platform-dependent ([oracle/README.md](oracle/README.md)), so z/OS stays UNKNOWN. Keep excluding it. |
 | N3 | In `acctdata.txt`, `ACCT-GROUP-ID` (bytes 113–122, [CVACT01Y.cpy:16](../app/cpy/CVACT01Y.cpy#L16)) is blank on all 50 records, and `ACCT-ADDR-ZIP` (bytes 103–112, [CVACT01Y.cpy:15](../app/cpy/CVACT01Y.cpy#L15)) holds `A000000000`. CBACT04C looks up DISCGRP by group ([CBACT04C.cbl:210](../app/cbl/CBACT04C.cbl#L210), [L416](../app/cbl/CBACT04C.cbl#L416)), misses for all 100 TCATBAL records, and falls back to `DEFAULT` ([L418](../app/cbl/CBACT04C.cbl#L418), [L437](../app/cbl/CBACT04C.cbl#L437)). | C65 | None in 03 (CBACT04C is outside its scope). No effect on this run's interest: `A000000000` and `DEFAULT` rates differ only for key `070001`, and TCATBAL holds only `010001` and `030001` (C66). Open Question 1. |
-| N4 | When `ACCT-CURR-CYC-DEBIT` overflows from −9,999,999,999.00 by −1.00, the field is stored as `00000000000}`: zero with a negative sign. Same under all four settings in §6.3, which all use `-fsign=EBCDIC` (synthetic case D4-cd, C75). A rebuild that writes +0 (`{`) differs in that byte. | C75 | D4: noted. Open Question 4. |
+| N4 | When `ACCT-CURR-CYC-DEBIT` overflows from −9,999,999,999.00 by −1.00, the field is stored as `00000000000}`: zero with a negative sign. Same under all four settings in §6.3, which all use `-fsign=EBCDIC` (synthetic case D4-cd, C75). A rebuild that writes +0 (`{`) differs in that byte. IBM documents +0 for arithmetic results (§6.6 I6). | C75 | D4: marked compiler-dependent (§6.6). Open Question 4. |
 
 Other 03 labels with new oracle evidence (labels unchanged):
 
@@ -123,8 +123,8 @@ Labels changed in 03:
 | F1 basis | Sample case: Inference (High), from C20 | Sample case: confirmed by the oracle (§3) |
 | F9 basis | Fact (C25) | Fact (C25), confirmed by the oracle (§4) |
 | Open Questions 6 and 8 | Open | 6: answered for GnuCOBOL only (N2). 8: answered by this doc; a z/OS run would still be stronger (§7). |
-| P2 FILLER basis on the production compiler | Inference (High), standard `INITIALIZE` rule | Inference (Med): IBM documentation not read (Open Question 3). Confirmed on GnuCOBOL (N1, §6.4). |
-| V3 (truncation part), D3, D4 | Inference (High), "IBM behaviour" | Inference (Med). IBM documentation could not be read from this environment (Open Question 3). Truncation shown on GnuCOBOL under four settings (§6.4). |
+| P2 FILLER basis on the production compiler | Inference (High), standard `INITIALIZE` rule | Inference (Med) on Day 3: IBM documentation not read. Now Inference (High): IBM documents it (§6.6 I7, I8). Confirmed on GnuCOBOL (N1, §6.4). |
+| V3 (truncation part), D3, D4 | Inference (High), "IBM behaviour" | Inference (Med) on Day 3: IBM documentation not read. Now Inference (High), citing IBM (§6.6 I1–I5). Truncation shown on GnuCOBOL under four settings (§6.4). |
 | P2 (record created before the first successful TCATBAL read), O3 | – | "compiler-dependent: confirm on the production compiler" (§6.5) |
 
 Still trace-only, because they are internal values the oracle does not output:
@@ -202,9 +202,45 @@ How the D3 cases read: both post, so `WS-TEMP-BAL` held 110.00, and the high-ord
 |---|---|---|---|
 | P2, record created before the first successful TCATBAL read | Yes (FILLER) | marked "compiler-dependent: confirm on the production compiler" | risk |
 | O3, TRANSACT FILLER | Yes | marked "compiler-dependent: confirm on the production compiler" | risk |
-| P2, record created after a successful read | No | FILLER carry-over shown with a marker; basis on the production compiler lowered to Inference (Med) (Open Question 3) | – |
-| V3/D3, D4 overflow | No (truncation under all four settings) | basis "IBM behaviour" lowered to Inference (Med): IBM documentation not read (Open Question 3) | risk: confirm on the production compiler; some over-limit transactions can post (§6.4) |
-| N4, negative zero | No | Open Question 4 | risk for byte parity |
+| P2, record created after a successful read | No | FILLER carry-over shown with a marker. Basis on the production compiler: lowered to Inference (Med) on Day 3, raised to Inference (High) from the IBM manuals (§6.6) | – |
+| V3/D3, D4 overflow | No (truncation under all four settings) | Basis: lowered to Inference (Med) on Day 3, raised to Inference (High) from the IBM manuals (§6.6). Inference (Med): not compiler-dependent (§6.6). | risk: some over-limit transactions can post (§6.4) |
+| N4, negative zero | No | D4 marked "compiler-dependent: confirm on the production compiler": IBM documents +0 for arithmetic results (§6.6) | risk for byte parity |
+
+### 6.6 What IBM documents
+
+Read on 2026-12-20. Page numbers are the printed ones; each link opens the PDF page (printed page + 28 in LR, + 36 in PG).
+
+| Ref | Manual | Source |
+|---|---|---|
+| LR | Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03, Fourth edition (28 June 2024 update) | https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf |
+| PG | Enterprise COBOL for z/OS 6.4 Programming Guide, SC27-8714-03, Fourth edition (28 June 2024 update) | https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf |
+
+| # | Where | IBM text (quoted) | 03 rule |
+|---|---|---|---|
+| I1 | LR "SIZE ERROR phrases", [p. 296](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=324) | A size error occurs "When the absolute value of the result of an arithmetic evaluation, after decimal point alignment, exceeds the largest value that can be contained in the result field." | D3, D4 |
+| I2 | LR "SIZE ERROR phrases", [p. 297](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=325) | "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed." | V3, D3, D4 |
+| I3 | LR "Alignment rules" (starts p. 174), numeric items, [p. 175](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=203) | "The data is aligned on the assumed decimal point and, if necessary, truncated or padded with zeros." | D3, D4 |
+| I4 | PG "Assigning arithmetic results (MOVE or COMPUTE)", [p. 34](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=70) | "When significant left-order digits would be lost in execution, the COMPUTE statement can detect the condition [...] If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation." | V3, D3 |
+| I5 | PG "TRUNC", [p. 419](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=455); LR "USAGE clause", [p. 238](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=266) | "TRUNC(STD) applies only to USAGE BINARY receiving fields in MOVE statements and arithmetic expressions." With no USAGE clause, usage is "DISPLAY when the PICTURE clause contains only symbols other than G or N". The D3 and D4 fields have no USAGE clause ([CBTRN02C.cbl:187](../app/cbl/CBTRN02C.cbl#L187), [CVACT01Y.cpy:7-14](../app/cpy/CVACT01Y.cpy#L7-L14), [CVTRA01Y.cpy:9](../app/cpy/CVTRA01Y.cpy#L9)). | D3, D4 |
+| I6 | PG "NUMPROC", [p. 392](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=428) | "Zoned decimal, signed overpunch: High-order 4 bits of the sign byte contain X'C' if a number is positive or 0, and X'D' if it is not." [...] "Data produced by COBOL arithmetic statements conforms to the IBM system standards described above." | D4, N4 |
+| I7 | LR "INITIALIZE statement rules", [p. 352](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=380) | Excluded as receiving operands: "Elementary data items that have an explicit or implicit FILLER clause if the FILLER phrase is not specified." | P2 |
+| I8 | LR "READ statement", INTO phrase, [p. 425](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=453) | "The implied MOVE statement does not occur if the execution of the READ statement was unsuccessful." | P2 |
+| I9 | LR "PROGRAM-ID paragraph" (initial state), [p. 103](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=131); LR "VALUE clause", [p. 245](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf#page=273) | "If a VALUE clause is not associated with a data item, the initial value of the data item is undefined." / "If the initial value is not explicitly specified, the value is unpredictable." | P2, O3 |
+| I10 | PG "Checking for incompatible data (numeric class test)", [p. 53](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=89); PG "NUMCHECK", [pp. 388](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=424), [389](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=425), [391](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=427), [392](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=428) | "When you give an item a value that is incompatible with its data description, references to that item in the PROCEDURE DIVISION are undefined and your results are unpredictable." NUMCHECK makes the compiler generate "implicit numeric class tests" (p. 388); "Default is: NONUMCHECK" (p. 389); with MSG "the affected statements will still be executed" (p. 391); with ABD "a terminating message is issued that causes an abend." (p. 392) | 03 §3.6 (non-numeric amount) |
+| I11 | PG "INVDATA", [p. 376](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=412); PG "NUMPROC", [p. 393](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=429) | "The INVDATA option tells the compiler whether the data in USAGE DISPLAY and PACKED-DECIMAL data items is valid, and if not, what the behavior of the compiler should be." / "Sign representation is affected not only by the NUMPROC option, but also by the NUMCLS installation option." | 03 §3.6, D4 |
+
+What changes in 03:
+
+| 03 rule | What IBM says | Depends on a compiler option? | Label in 03 | Day 4 scope |
+|---|---|---|---|---|
+| V3 (truncation part), D3, D4 (value) | Without `ON SIZE ERROR` the result is truncated; high-order (left-order) digits are lost (I1–I4) | Inference (Med): no. No option named for these fields in the pages read: TRUNC covers only binary receivers, and these fields are DISPLAY (I5) | Inference (High), was Med. Not run on z/OS; GnuCOBOL agrees (§6.4) | risk (business, not compiler) |
+| D4, sign of a negative result truncated to zero (N4) | Arithmetic results carry X'C' (positive) for 0 (I6). A truncated result is not addressed. | IBM says NUMPROC "affects sign processing" ([PG p. 53](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=89)) and that the NUMCLS installation option also affects sign representation (I11); their effect on this case is not stated | Inference (Med): z/OS writes +0 (`{`), where GnuCOBOL writes −0 (`}`). **compiler-dependent** | risk |
+| P2, `INITIALIZE` leaves FILLER | FILLER items are not receivers without the FILLER phrase (I7) | No | Inference (High), was Med | – |
+| P2, record created after a successful read | `READ ... INTO` moves the record only when the read succeeds (I8), so FILLER keeps the last successfully read record's bytes | No | Inference (High) | – |
+| P2, record created before the first successful read; O3 | Initial value without `VALUE` is undefined (I9) | Not defined by the language; under GnuCOBOL it changes with `-fdefaultbyte` (§6.3) | unchanged: UNKNOWN on z/OS, **compiler-dependent** | risk (excluded bytes) |
+| 03 §3.6, non-numeric `DALYTRAN-AMT` | Results are undefined; NUMCHECK decides whether there is a check (default: none) and whether it warns or abends (I10); INVDATA bears on invalid DISPLAY data (I11) | Yes (NUMCHECK, INVDATA) | Inference (Low), was Med. **compiler-dependent** | risk |
+
+These are the 6.4 manuals. The production compiler, version and options are UNKNOWN (Open Question 5). The I2 and I7 sentences appear word for word in the 6.3 Language Reference (SC27-8713-02, https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf). PG [p. 242](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=278) ties the TRAP runtime option to `ON SIZE ERROR` handling; CBTRN02C codes no `ON SIZE ERROR` (C81). Inference (Med): TRAP does not change this program's results; the page does not address TRAP without `ON SIZE ERROR`.
 
 The Day 4 scope carries these risks: [05-scope.md §6](05-scope.md#6-risks-size-expansion).
 
@@ -223,8 +259,9 @@ The Day 4 scope carries these risks: [05-scope.md §6](05-scope.md#6-risks-size-
 |---|---|---|
 | 1 | Is `A000000000` in `ACCT-ADDR-ZIP` meant to be the account group? All 50 ZIPs hold it and all 50 group IDs are blank. Inference (Med): the sample records are shifted by 10 bytes in that area. UNKNOWN; it decides which DISCGRP rates apply. | N3, C65 |
 | 2 | What does the production compiler put in the TRANSACT FILLER and in the FILLER of a TCATBAL record created before the first successful TCATBAL read? GnuCOBOL: spaces, or X'00' with `-fdefaultbyte=0`. UNKNOWN on z/OS (03 Open Question 6). | N2, §6.4 |
-| 3 | What does IBM document for: a size error with no `ON SIZE ERROR` (D3, D4); `INITIALIZE` without `WITH FILLER` (P2); the initial content of WORKING-STORAGE without `VALUE` (O3)? Source to read: the Enterprise COBOL for z/OS Language Reference, for example the INITIALIZE page https://www.ibm.com/docs/en/SS6SG3_6.4.0/lr/ref/rlpsinit.html (found by search, not read). Not read: `www.ibm.com` and `publibfp.dhe.ibm.com` are not reachable from this environment. UNKNOWN until read. | §6.5 |
-| 4 | On the production compiler, does a negative result truncated to zero keep its negative sign (N4)? UNKNOWN. | N4 |
+| 3 | What does IBM document for: a size error with no `ON SIZE ERROR` (D3, D4); `INITIALIZE` without `WITH FILLER` (P2); the initial content of WORKING-STORAGE without `VALUE` (O3)? Answered from the 6.4 manuals (§6.6): truncation (I2–I4); FILLER is skipped (I7); the initial content is undefined (I9). Still open: Open Questions 2, 4 and 5. | §6.6 |
+| 4 | On the production compiler, does a negative result truncated to zero keep its negative sign (N4)? IBM documents X'C' (positive) for zero results of arithmetic statements but does not address a truncated result (§6.6 I6). UNKNOWN until run on the production compiler. | N4, §6.6 |
+| 5 | Which compiler, version and options (NUMPROC, NUMCHECK, INVDATA, TRUNC, TRAP, and the NUMCLS installation option) does production use? §6.6 is based on the 6.4 manuals. UNKNOWN. | §6.6 |
 
 ---
 
@@ -263,3 +300,4 @@ Run from the repo root after `assessment/oracle/run_all.sh`, which makes every o
 | C78 | `cat assessment/oracle/out/prefix2/rc.txt; wc -l < assessment/oracle/out/prefix2/dalyrejs.txt` | RC 0; 0 rejects |
 | C79 | `cobc -fsyntax-only -Wall -std=ibm -fsign=EBCDIC -I app/cpy app/cbl/CBTRN02C.cbl 2>&1 \| grep -c 'warning:'; cobc -fsyntax-only -Wall -std=ibm -fsign=EBCDIC -I app/cpy app/cbl/CBTRN02C.cbl 2>&1 \| grep -o 'CBTRN02C.cbl:[0-9]*: warning: precision'` | 1 warning, at CBTRN02C.cbl:403 |
 | C80 | `grep -c '>>' app/cbl/CBTRN02C.cbl` | 0 |
+| C81 | `grep -ci 'size error' app/cbl/CBTRN02C.cbl` | 0 |
