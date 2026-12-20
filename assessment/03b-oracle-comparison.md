@@ -206,6 +206,8 @@ How the D3 cases read: both post, so `WS-TEMP-BAL` held 110.00, and the high-ord
 | V3/D3, D4 overflow | No (truncation under all four settings) | basis "IBM behaviour" lowered to Inference (Med): IBM documentation not read (Open Question 3) | risk: confirm on the production compiler; some over-limit transactions can post (§6.4) |
 | N4, negative zero | No | Open Question 4 | risk for byte parity |
 
+The Day 4 scope carries these risks: [05-scope.md §6](05-scope.md#6-risks-size-expansion).
+
 ## 7. Limits of this oracle
 
 | Limit | Effect |

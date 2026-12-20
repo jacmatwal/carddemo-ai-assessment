@@ -223,6 +223,7 @@ Each finding needs a decision before the rebuild: **replicate** (strict parity) 
 | 8 | Where do independent expected results come from? The test-case outcomes here come from the agent's own trace (C20), so a rebuild tested against them is tested against the same reading of the code. Inference (High): an independent oracle is needed, either CBTRN02C compiled and run (e.g. under GnuCOBOL) or real POSTTRAN output. Answered for the sample data: under GnuCOBOL the unmodified program matches the trace on all 24 checks ([03b](03b-oracle-comparison.md)). Real POSTTRAN output on z/OS would still be stronger. | [trace_sample.py](scripts/trace_sample.py) |
 | 9 | Is CBACT04C's skip of the last account (F9) known, or does production run it with a trailing dummy TCATBAL record? UNKNOWN. | [CBACT04C.cbl:188-221](../app/cbl/CBACT04C.cbl#L188-L221) |
 | 10 | What does IBM document for a size error with no `ON SIZE ERROR` (D3, D4) and for `INITIALIZE` without `WITH FILLER` (P2), and does a negative result truncated to zero keep its sign? The IBM Language Reference could not be read from this environment. UNKNOWN until read or run on the production compiler ([03b](03b-oracle-comparison.md) Open Questions 3 and 4). | D3, D4, P2 |
+| 11 | What daily volume and data quality does POSTTRAN see in production? UNKNOWN; the sample has 300 records (C5). Raised by the Day 4 scope ([05-scope.md](05-scope.md)). | §5.1 |
 
 ---
 
