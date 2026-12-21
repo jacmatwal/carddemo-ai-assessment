@@ -1,3 +1,6 @@
+> **Modernization assessment of this codebase:** an AI-assisted assessment (inventory, business rules, independent COBOL oracle, scope) is in [assessment/README.md](assessment/README.md).
+> Upstream CardDemo source is unchanged; the assessment lives in `assessment/`.
+
 # CardDemo - Mainframe Credit Card Management Application
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
