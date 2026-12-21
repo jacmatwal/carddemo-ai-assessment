@@ -1,14 +1,16 @@
 # CardDemo Modernization Assessment: Case Study
 
-An AI agent assessed AWS CardDemo, a 31-program COBOL/CICS/VSAM mainframe application ([01 C5](01-inventory.md#appendix--count-commands)), by extracting 34 cited business rules from its daily posting program (C1) and checking them against the original COBOL compiled unmodified: it matched the agent's trace on 24 of 24 checks ([03b C51](03b-oracle-comparison.md#appendix--count-commands)) and confirmed two defects, F1 and F9.
+**What this is:** An AI coding agent, directed and reviewed by me, did the first phase of a legacy modernization on AWS CardDemo, an open-source COBOL mainframe application: inventory the system, extract the business rules of its daily transaction-posting program, prove those rules by compiling and running the original COBOL, and scope a rebuild. Every claim cites source lines and was checked three ways: by the agent, by an independent auditor agent, and by me.
+
+**Result:** 34 business rules, confirmed against the running program on 24 of 24 checks, and two defects in the original code.
 
 ## Headline findings
 
-**F1. A return makes later purchases more likely to be declined.** The over-limit test is cycle credits − cycle debits + amount ([CBTRN02C.cbl:403-407](../app/cbl/CBTRN02C.cbl#L403-L407)). Returns accumulate as negative "debits" ([L547-L552](../app/cbl/CBTRN02C.cbl#L547-L552)), so subtracting them adds them. In the sample, a 579.88 return ([dailytran.txt:154](../app/data/ASCII/dailytran.txt#L154)) makes account 7's next purchase, 955.11, fail with reason 102 ([:155](../app/data/ASCII/dailytran.txt#L155)); without the return it posts, and a later account 7 purchase fails instead. Oracle confirmation: [03b §3](03b-oracle-comparison.md#3-f1-confirmed).
-Business impact, Inference (Med): customers who return goods can be declined while their net spending is under the limit.
+**F1. A return makes later purchases more likely to be declined.** The over-limit test is cycle credits − cycle debits + amount ([CBTRN02C.cbl:403-407](../app/cbl/CBTRN02C.cbl#L403-L407)). Returns accumulate as negative "debits" ([L547-L552](../app/cbl/CBTRN02C.cbl#L547-L552)), so subtracting them adds them. In the sample, a 579.88 return ([dailytran.txt:154](../app/data/ASCII/dailytran.txt#L154)) makes account 7's next purchase, 955.11, fail with reason 102 ([:155](../app/data/ASCII/dailytran.txt#L155)). Oracle confirmation: [03b §3](03b-oracle-comparison.md#3-f1-confirmed).
+Likely impact (medium confidence): customers who return goods can be declined while their net spending is under the limit.
 
 **F9. Interest calculation never updates the last account.** CBACT04C updates an account only when the next account number appears ([CBACT04C.cbl:194-196](../app/cbl/CBACT04C.cbl#L194-L196)); the branch for the last one ([L219-L220](../app/cbl/CBACT04C.cbl#L219-L220)) never runs, because the loop ([L188](../app/cbl/CBACT04C.cbl#L188)) ends first. The oracle updated 49 of 50 accounts ([03b C62](03b-oracle-comparison.md#appendix--count-commands)). Oracle confirmation: [03b §4](03b-oracle-comparison.md#4-f9-confirmed).
-Business impact, Inference (High): each run, one account's interest is written as a transaction but never added to its balance, and its cycle totals, which feed the over-limit test, are not reset ([L353-L354](../app/cbl/CBACT04C.cbl#L353-L354)).
+Likely impact (high confidence): each run, one account's interest is written as a transaction but never added to its balance, and its cycle totals, which feed the over-limit test, are not reset ([L353-L354](../app/cbl/CBACT04C.cbl#L353-L354)).
 
 ## Method
 
@@ -21,7 +23,7 @@ Business impact, Inference (High): each run, one account's interest is written a
 
 1. **Self-check**: the agent re-opens 5 random citations and re-runs every count command ([check_appendix.py](scripts/check_appendix.py)).
 2. **Auditor agent**: a read-only subagent ([auditor.md](../.claude/agents/auditor.md)) that accepts only the code as evidence; it checks every rule in 03 and 10 random claims elsewhere.
-3. **Human review**: a reviewer spot-checks citations and changes recommendations.
+3. **Human review**: Jacob Walker spot-checks citations and changes recommendations.
 
 Every mistake goes into [04-agent-failure-log.md](04-agent-failure-log.md). Counts by category and by who caught it (C2):
 
@@ -33,25 +35,30 @@ Every mistake goes into [04-agent-failure-log.md](04-agent-failure-log.md). Coun
 | Missed control-flow path | 3 | 6 | 0 | 9 |
 | Wrong CICS semantics | 0 | 0 | 0 | 0 |
 | Wrong JCL/dataset mapping | 0 | 5 | 0 | 5 |
-| Overconfident inference | 2 | 10 | 3 | 15 |
+| Overconfident inference | 2 | 12 | 3 | 17 |
 | Broken citation link | 3 | 5 | 0 | 8 |
-| Count error | 11 | 6 | 0 | 17 |
-| Other | 3 | 22 | 4 | 29 |
-| **Total** | **24** | **55** | **7** | **86** |
+| Count error | 12 | 6 | 0 | 18 |
+| Incomplete claim | 0 | 15 | 1 | 16 |
+| Internal inconsistency | 0 | 5 | 0 | 5 |
+| Evidence-tooling defect | 1 | 2 | 0 | 3 |
+| Repo rule not followed | 1 | 1 | 2 | 4 |
+| Recommendation revised in review | 0 | 0 | 1 | 1 |
+| Misread instruction | 0 | 0 | 1 | 1 |
+| **Total** | **24** | **58** | **8** | **90** |
 
-The auditor, which runs after the self-check, caught 55 of 86. The three most instructive:
+The auditor, which runs after the self-check, caught 58 of 90. The three most instructive:
 
 - [#20](04-agent-failure-log.md), Auditor: a rule said the interest job resets the cycle totals the over-limit test uses; checking it found F9.
 - [#36](04-agent-failure-log.md), Auditor: the oracle's dump tool dropped trailing spaces, so a "fact" about FILLER rested on bytes never captured. The checking tool needed checking.
-- [#66](04-agent-failure-log.md), Human review: all synthetic expected results came from the oracle, but the z/OS compiler guide documents +0 for a zero result where GnuCOBOL writes −0. The oracle is not the production compiler.
+- [#66](04-agent-failure-log.md), Human review: all synthetic expected results came from the oracle, but the [IBM Enterprise COBOL for z/OS 6.4 Programming Guide, p. 392](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=428) documents +0 for a zero result where GnuCOBOL writes −0. The oracle is not the production compiler.
 
 ## Human decisions
 
-Logged in [human-review-log.md](human-review-log.md). F8: an I/O error other than "not found" on the cross-reference or account read is not trapped ([CBTRN02C.cbl:383-391](../app/cbl/CBTRN02C.cbl#L383-L391), [L395-L421](../app/cbl/CBTRN02C.cbl#L395-L421)); Inference (Med): the record may post without the over-limit and expiry checks. The agent recommended stopping the run. The reviewer changed it to: retry once on a transient status, otherwise abend (code 999, [L707-L711](../app/cbl/CBTRN02C.cbl#L707-L711)) and log the key and status, paired with F4, all or nothing per run, so a rerun is safe (Inference (High)). Business-owner option: quarantine the record with a new reject code, behind a circuit breaker ([05 §5](05-scope.md#5-decisions-before-build)).
+Logged in [human-review-log.md](human-review-log.md). F8: an I/O error other than "not found" on the cross-reference or account read is not trapped ([CBTRN02C.cbl:383-391](../app/cbl/CBTRN02C.cbl#L383-L391), [L395-L421](../app/cbl/CBTRN02C.cbl#L395-L421)); likely (medium confidence), the record may post without the over-limit and expiry checks. The agent recommended stopping the run. Jacob Walker changed it to: retry once on a transient status, otherwise abend (code 999, [L707-L711](../app/cbl/CBTRN02C.cbl#L707-L711)) and log the key and status, paired with F4, all or nothing per run, so a rerun is safe (high confidence). Business-owner option: quarantine the record with a new reject code, behind a circuit breaker ([05 §5](05-scope.md#5-decisions-before-build)).
 
 ## Next
 
-Python parity rebuild of CBTRN02C, in progress; nothing committed yet. Acceptance criteria: [05 §4](05-scope.md#4-acceptance-criteria).
+Next: Python parity rebuild of CBTRN02C against the acceptance criteria in [05 §4](05-scope.md#4-acceptance-criteria).
 
 ## Repo map
 
@@ -66,11 +73,16 @@ Python parity rebuild of CBTRN02C, in progress; nothing committed yet. Acceptanc
 - [scripts/](scripts/): trace and count scripts, appendix checker
 - [auditor.md](../.claude/agents/auditor.md): auditor subagent definition
 
-## Appendix – Count commands
+<details>
+<summary>Count commands</summary>
 
-Run from the repo root. Inside table cells, `\|` stands for a plain `|`. Other numbers link to the appendix row that counts them.
+Run from the repo root. Inside table cells, `\|` stands for a plain `|`. C1 counts the 34 rules; C2 counts the failure-log table. 24 of 24: [03b C51](03b-oracle-comparison.md#appendix--count-commands); 49 of 50: [03b C62](03b-oracle-comparison.md#appendix--count-commands).
 
 | ID | Command | Result |
 |---|---|---|
 | C1 | `grep -cE '^[\|] (V\|P\|E\|O\|D)[0-9]+ [\|]' assessment/03-business-rules.md` | 34 |
-| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 55, Human review 7, all 86 |
+| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 58, Human review 8, all 90 |
+
+</details>
+
+Directed and reviewed by [Jacob Walker](https://www.linkedin.com/in/j-matt-walker)

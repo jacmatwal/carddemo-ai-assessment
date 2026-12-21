@@ -59,6 +59,8 @@ Before reporting a step done:
 
 ## Failure-log categories
 
-Hallucinated name · unresolved copybook · misread PIC/data type · missed control-flow path · wrong CICS semantics · wrong JCL/dataset mapping · overconfident inference · broken citation link · count error · other
+Hallucinated name · unresolved copybook · misread PIC/data type · missed control-flow path · wrong CICS semantics · wrong JCL/dataset mapping · overconfident inference · broken citation link · count error · incomplete claim · internal inconsistency · evidence-tooling defect · repo rule not followed · recommendation revised in review · misread instruction
+
+Definitions of the last six: [04-agent-failure-log.md](assessment/04-agent-failure-log.md) header.
 
 Caught by: Self-check · Auditor agent · Human review

@@ -13,7 +13,9 @@ LOG = Path(__file__).resolve().parents[1] / '04-agent-failure-log.md'
 CELL_SPLIT = re.compile(r'(?<!\\)\|')
 CATEGORIES = ['hallucinated name', 'unresolved copybook', 'misread PIC/data type', 'missed control-flow path',
               'wrong CICS semantics', 'wrong JCL/dataset mapping', 'overconfident inference',
-              'broken citation link', 'count error', 'other']
+              'broken citation link', 'count error', 'incomplete claim', 'internal inconsistency',
+              'evidence-tooling defect', 'repo rule not followed', 'recommendation revised in review',
+              'misread instruction']
 CAUGHT_BY = ['Self-check', 'Auditor agent', 'Human review']
 
 
@@ -32,10 +34,10 @@ def main():
             sys.exit(f'row {cells[0]}: Caught by {who!r}')
         counts[cat, who] += 1
         rows += 1
-    print(f"{'category':26}" + ''.join(f'{w:>15}' for w in CAUGHT_BY) + f"{'total':>8}")
+    print(f"{'category':34}" + ''.join(f'{w:>15}' for w in CAUGHT_BY) + f"{'total':>8}")
     for cat in CATEGORIES:
-        print(f'{cat:26}' + ''.join(f'{counts[cat, w]:>15}' for w in CAUGHT_BY) + f'{sum(counts[cat, w] for w in CAUGHT_BY):>8}')
-    print(f"{'total':26}" + ''.join(f'{sum(counts[c, w] for c in CATEGORIES):>15}' for w in CAUGHT_BY) + f'{rows:>8}')
+        print(f'{cat:34}' + ''.join(f'{counts[cat, w]:>15}' for w in CAUGHT_BY) + f'{sum(counts[cat, w] for w in CAUGHT_BY):>8}')
+    print(f"{'total':34}" + ''.join(f'{sum(counts[c, w] for c in CATEGORIES):>15}' for w in CAUGHT_BY) + f'{rows:>8}')
 
 
 if __name__ == '__main__':
