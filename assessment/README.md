@@ -7,10 +7,14 @@
 ## Headline findings
 
 **F1. A return makes later purchases more likely to be declined.** The over-limit test is cycle credits − cycle debits + amount ([CBTRN02C.cbl:403-407](../app/cbl/CBTRN02C.cbl#L403-L407)). Returns accumulate as negative "debits" ([L547-L552](../app/cbl/CBTRN02C.cbl#L547-L552)), so subtracting them adds them. In the sample, a 579.88 return ([dailytran.txt:154](../app/data/ASCII/dailytran.txt#L154)) makes account 7's next purchase, 955.11, fail with reason 102 ([:155](../app/data/ASCII/dailytran.txt#L155)). Oracle confirmation: [03b §3](03b-oracle-comparison.md#3-f1-confirmed).
+Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here and confirmed with the oracle.
 Likely impact (medium confidence): customers who return goods can be declined while their net spending is under the limit.
 
 **F9. Interest calculation never updates the last account.** CBACT04C updates an account only when the next account number appears ([CBACT04C.cbl:194-196](../app/cbl/CBACT04C.cbl#L194-L196)); the branch for the last one ([L219-L220](../app/cbl/CBACT04C.cbl#L219-L220)) never runs, because the loop ([L188](../app/cbl/CBACT04C.cbl#L188)) ends first. The oracle updated 49 of 50 accounts ([03b C62](03b-oracle-comparison.md#appendix--count-commands)). Oracle confirmation: [03b §4](03b-oracle-comparison.md#4-f9-confirmed).
+Also reported upstream in [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64); found independently here and confirmed with the oracle.
 Likely impact (high confidence): each run, one account's interest is written as a transaction but never added to its balance, and its cycle totals, which feed the over-limit test, are not reset ([L353-L354](../app/cbl/CBACT04C.cbl#L353-L354)).
+
+**External check** (by Jacob Walker, after the assessment; neither report was consulted during it): upstream [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32) lists three CBTRN02C defects, and this assessment found all three independently: F1, F3 (reason code 109 set but never acted on) and F6 (wrong status variable in an error message). F3 and F6 come from the code only: they sit on fault-only paths that the oracle runs on sample data cannot test. F9 matches [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64). Details: [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision).
 
 ## Method
 

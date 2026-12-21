@@ -183,6 +183,14 @@ Each finding needs a decision before the rebuild: **replicate** (strict parity) 
 | F8 | I/O errors other than "key not found" on the XREF and ACCOUNT reads are not trapped. The record may post without V3/V4. | E6 | Inference (Med) | Do not replicate: rebuild fails fast on I/O errors. Refined in [05 §5](05-scope.md#5-decisions-before-build): retry once on a transient status, then stop |
 | F9 | Outside CBTRN02C: CBACT04C never performs `1050-UPDATE-ACCOUNT` for the last account in TCATBAL key order, so that account gets no interest added to its balance ([CBACT04C.cbl:352](../app/cbl/CBACT04C.cbl#L352)) and no cycle reset. | P8 | Fact (C25); confirmed by the oracle ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)) | Out of scope for the CBTRN02C rebuild; flag for the Day 4 scope |
 
+**Upstream reports.** Jacob Walker checked the upstream repository after the assessment (2026-12-21); neither report was consulted during it, and the agent has not read them.
+
+- F1: Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here and confirmed with the oracle ([03b §3](03b-oracle-comparison.md#3-f1-confirmed)).
+- F3: Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here from the code. Fault-only path (E5 test case: fault injection), so the oracle runs on sample data cannot test it.
+- F6: Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here from the code. Fault-only path (E8 test case: fault injection), so the oracle runs on sample data cannot test it.
+- F9: Also reported upstream in [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64); found independently here and confirmed with the oracle ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)).
+- PR #32 also reports a missing `ROUNDED` in CBACT04C. The interest `COMPUTE` ([CBACT04C.cbl:464-465](../app/cbl/CBACT04C.cbl#L464-L465)) has no `ROUNDED`, and the program has none (C26). Outside this assessment's scope (CBTRN02C).
+
 ## 5. Sample-data coverage
 
 ### 5.1 Facts about the sample data
@@ -259,3 +267,4 @@ Run from the repo root. Inside table cells, `\|` stands for a plain `|`. Offsets
 | C23 | `grep -cE '^ +CLOSE ' app/cbl/CBTRN02C.cbl` | 6 |
 | C24 | `grep -n NUMERIC app/cbl/CBTRN02C.cbl \| cut -d: -f1` | 715 |
 | C25 | `grep -nE 'END-OF-FILE\|1050-UPDATE-ACCOUNT' app/cbl/CBACT04C.cbl \| cut -d: -f1` | 137 (VALUE 'N'), 188, 189, 191, 196, 220, 340 (the only `MOVE 'Y'`), 350 |
+| C26 | `grep -c ROUNDED app/cbl/CBACT04C.cbl` | 0 |
