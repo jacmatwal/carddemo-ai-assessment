@@ -2,7 +2,7 @@
 
 **What this is:** An AI coding agent, directed and reviewed by me, did the first phase of a legacy modernization on AWS CardDemo, an open-source COBOL mainframe application: inventory the system, extract the business rules of its daily transaction-posting program, prove those rules by compiling and running the original COBOL, and scope a rebuild. Every claim cites source lines and was checked three ways: by the agent, by an independent auditor agent, and by me.
 
-**Result:** 34 business rules, confirmed against the running program on 24 of 24 checks, and two defects in the original code.
+**Result:** 34 business rules, confirmed against the running program on 24 of 24 checks, and four defects in the original code.
 
 ## Headline findings
 
@@ -39,18 +39,18 @@ Every mistake goes into [04-agent-failure-log.md](04-agent-failure-log.md). Coun
 | Missed control-flow path | 3 | 6 | 0 | 9 |
 | Wrong CICS semantics | 0 | 0 | 0 | 0 |
 | Wrong JCL/dataset mapping | 0 | 5 | 0 | 5 |
-| Overconfident inference | 2 | 12 | 3 | 17 |
+| Overconfident inference | 2 | 13 | 3 | 18 |
 | Broken citation link | 3 | 5 | 0 | 8 |
 | Count error | 12 | 6 | 0 | 18 |
-| Incomplete claim | 0 | 15 | 1 | 16 |
+| Incomplete claim | 0 | 16 | 1 | 17 |
 | Internal inconsistency | 0 | 5 | 0 | 5 |
 | Evidence-tooling defect | 1 | 2 | 0 | 3 |
 | Repo rule not followed | 1 | 1 | 3 | 5 |
 | Recommendation revised in review | 0 | 0 | 1 | 1 |
 | Misread instruction | 0 | 0 | 1 | 1 |
-| **Total** | **24** | **58** | **9** | **91** |
+| **Total** | **24** | **60** | **9** | **93** |
 
-The auditor, which runs after the self-check, caught 58 of 91. The three most instructive:
+The auditor, which runs after the self-check, caught 60 of 93. The three most instructive:
 
 - [#20](04-agent-failure-log.md), Auditor: a rule said the interest job resets the cycle totals the over-limit test uses; checking it found F9.
 - [#36](04-agent-failure-log.md), Auditor: the oracle's dump tool dropped trailing spaces, so a "fact" about FILLER rested on bytes never captured. The checking tool needed checking.
@@ -85,7 +85,7 @@ Run from the repo root. Inside table cells, `\|` stands for a plain `|`. C1 coun
 | ID | Command | Result |
 |---|---|---|
 | C1 | `grep -cE '^[\|] (V\|P\|E\|O\|D)[0-9]+ [\|]' assessment/03-business-rules.md` | 34 |
-| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 58, Human review 9, all 91 |
+| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 60, Human review 9, all 93 |
 
 </details>
 
