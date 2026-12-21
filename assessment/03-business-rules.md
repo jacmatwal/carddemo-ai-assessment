@@ -180,7 +180,7 @@ Each finding needs a decision before the rebuild: **replicate** (strict parity) 
 | F5 | `WS-TEMP-BAL` is one digit smaller than its operands. | D3 | Fact (sizes) | Replicate truncation only if a test needs balances ≥ 1e9 |
 | F6 | Wrong status variable in an error message. | E8 | Fact | Ignore (diagnostic only) |
 | F7 | The over-limit test ignores the opening balance (`ACCT-CURR-BAL`) and account status. | V3, §3.6 | Fact | Replicate |
-| F8 | I/O errors other than "key not found" on the XREF and ACCOUNT reads are not trapped. The record may post without V3/V4. | E6 | Inference (Med) | Do not replicate: rebuild fails fast on I/O errors |
+| F8 | I/O errors other than "key not found" on the XREF and ACCOUNT reads are not trapped. The record may post without V3/V4. | E6 | Inference (Med) | Do not replicate: rebuild fails fast on I/O errors. Refined in [05 §5](05-scope.md#5-decisions-before-build): retry once on a transient status, then stop |
 | F9 | Outside CBTRN02C: CBACT04C never performs `1050-UPDATE-ACCOUNT` for the last account in TCATBAL key order, so that account gets no interest added to its balance ([CBACT04C.cbl:352](../app/cbl/CBACT04C.cbl#L352)) and no cycle reset. | P8 | Fact (C25); confirmed by the oracle ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)) | Out of scope for the CBTRN02C rebuild; flag for the Day 4 scope |
 
 ## 5. Sample-data coverage
@@ -224,6 +224,7 @@ Each finding needs a decision before the rebuild: **replicate** (strict parity) 
 | 9 | Is CBACT04C's skip of the last account (F9) known, or does production run it with a trailing dummy TCATBAL record? UNKNOWN. | [CBACT04C.cbl:188-221](../app/cbl/CBACT04C.cbl#L188-L221) |
 | 10 | What does IBM document for a size error with no `ON SIZE ERROR` (D3, D4) and for `INITIALIZE` without `WITH FILLER` (P2), and does a negative result truncated to zero keep its sign? Answered from the IBM 6.4 manuals ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents)): truncation, FILLER skipped, initial content undefined, +0 for zero arithmetic results. Still UNKNOWN: the sign of a truncated zero and the production compiler version and options ([03b](03b-oracle-comparison.md) Open Questions 4 and 5). | D3, D4, P2 |
 | 11 | What daily volume and data quality does POSTTRAN see in production? UNKNOWN; the sample has 300 records (C5). Raised by the Day 4 scope ([05-scope.md](05-scope.md)). | §5.1 |
+| 12 | Which file status codes on the XREF and ACCOUNT reads count as transient, so the rebuild retries once before stopping ([05 §5](05-scope.md#5-decisions-before-build), F8)? Not defined by the code, which tests only `INVALID KEY` ([L383-L391](../app/cbl/CBTRN02C.cbl#L383-L391), [L395-L421](../app/cbl/CBTRN02C.cbl#L395-L421)). UNKNOWN; operations to list them. | F8, E6 |
 
 ---
 
