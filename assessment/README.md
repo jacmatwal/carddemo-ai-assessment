@@ -14,7 +14,7 @@ Likely impact (medium confidence): customers who return goods can be declined wh
 Also reported upstream in [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64); found independently here and confirmed with the oracle.
 Likely impact (high confidence): each run, one account's interest is written as a transaction but never added to its balance, and its cycle totals, which feed the over-limit test, are not reset ([L353-L354](../app/cbl/CBACT04C.cbl#L353-L354)).
 
-**External check** (by Jacob Walker, after the assessment; neither report was consulted during it): upstream [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32) lists three CBTRN02C defects, and this assessment found all three independently: F1, F3 (reason code 109 set but never acted on) and F6 (wrong status variable in an error message). F3 and F6 come from the code only: they sit on fault-only paths that the oracle runs on sample data cannot test. F9 matches [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64). Details: [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision).
+**External check** (by Jacob Walker, logged in [human-review-log.md](human-review-log.md); neither report was consulted during the assessment): upstream [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32) lists three CBTRN02C defects, and this assessment found all three independently: F1, F3 (reason code 109 set but never acted on) and F6 (wrong status variable in an error message). F3 and F6 come from the code only: they sit on fault-only paths that the oracle runs on sample data cannot test. F9 matches [issue #64](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/issues/64). Details: [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision).
 
 ## Method
 
@@ -27,7 +27,7 @@ Likely impact (high confidence): each run, one account's interest is written as 
 
 1. **Self-check**: the agent re-opens 5 random citations and re-runs every count command ([check_appendix.py](scripts/check_appendix.py)).
 2. **Auditor agent**: a read-only subagent ([auditor.md](../.claude/agents/auditor.md)) that accepts only the code as evidence; it checks every rule in 03 and 10 random claims elsewhere.
-3. **Human review**: Jacob Walker spot-checks citations and changes recommendations.
+3. **Human review**: Jacob Walker spot-checks citations, checks findings against upstream reports, and changes recommendations.
 
 Every mistake goes into [04-agent-failure-log.md](04-agent-failure-log.md). Counts by category and by who caught it (C2):
 
@@ -45,12 +45,12 @@ Every mistake goes into [04-agent-failure-log.md](04-agent-failure-log.md). Coun
 | Incomplete claim | 0 | 15 | 1 | 16 |
 | Internal inconsistency | 0 | 5 | 0 | 5 |
 | Evidence-tooling defect | 1 | 2 | 0 | 3 |
-| Repo rule not followed | 1 | 1 | 2 | 4 |
+| Repo rule not followed | 1 | 1 | 3 | 5 |
 | Recommendation revised in review | 0 | 0 | 1 | 1 |
 | Misread instruction | 0 | 0 | 1 | 1 |
-| **Total** | **24** | **58** | **8** | **90** |
+| **Total** | **24** | **58** | **9** | **91** |
 
-The auditor, which runs after the self-check, caught 58 of 90. The three most instructive:
+The auditor, which runs after the self-check, caught 58 of 91. The three most instructive:
 
 - [#20](04-agent-failure-log.md), Auditor: a rule said the interest job resets the cycle totals the over-limit test uses; checking it found F9.
 - [#36](04-agent-failure-log.md), Auditor: the oracle's dump tool dropped trailing spaces, so a "fact" about FILLER rested on bytes never captured. The checking tool needed checking.
@@ -85,7 +85,7 @@ Run from the repo root. Inside table cells, `\|` stands for a plain `|`. C1 coun
 | ID | Command | Result |
 |---|---|---|
 | C1 | `grep -cE '^[\|] (V\|P\|E\|O\|D)[0-9]+ [\|]' assessment/03-business-rules.md` | 34 |
-| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 58, Human review 8, all 90 |
+| C2 | `python3 -I assessment/scripts/failure_log_counts.py` ([script](scripts/failure_log_counts.py)) | totals: Self-check 24, Auditor agent 58, Human review 9, all 91 |
 
 </details>
 

@@ -183,7 +183,7 @@ Each finding needs a decision before the rebuild: **replicate** (strict parity) 
 | F8 | I/O errors other than "key not found" on the XREF and ACCOUNT reads are not trapped. The record may post without V3/V4. | E6 | Inference (Med) | Do not replicate: rebuild fails fast on I/O errors. Refined in [05 §5](05-scope.md#5-decisions-before-build): retry once on a transient status, then stop |
 | F9 | Outside CBTRN02C: CBACT04C never performs `1050-UPDATE-ACCOUNT` for the last account in TCATBAL key order, so that account gets no interest added to its balance ([CBACT04C.cbl:352](../app/cbl/CBACT04C.cbl#L352)) and no cycle reset. | P8 | Fact (C25); confirmed by the oracle ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)) | Out of scope for the CBTRN02C rebuild; flag for the Day 4 scope |
 
-**Upstream reports.** Jacob Walker checked the upstream repository after the assessment (2026-12-21); neither report was consulted during it, and the agent has not read them.
+**Upstream reports.** Jacob Walker checked the upstream repository on 2026-12-20 and confirmed the matches for F1, F3, F6 and F9 ([human-review-log.md](human-review-log.md)); neither report was consulted during the assessment, and the agent has not read them.
 
 - F1: Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here and confirmed with the oracle ([03b §3](03b-oracle-comparison.md#3-f1-confirmed)).
 - F3: Also reported upstream in [PR #32](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/pull/32); found independently here from the code. Fault-only path (E5 test case: fault injection), so the oracle runs on sample data cannot test it.
