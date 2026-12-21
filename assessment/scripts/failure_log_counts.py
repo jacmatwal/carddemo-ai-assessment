@@ -15,7 +15,8 @@ CATEGORIES = ['hallucinated name', 'unresolved copybook', 'misread PIC/data type
               'wrong CICS semantics', 'wrong JCL/dataset mapping', 'overconfident inference',
               'broken citation link', 'count error', 'incomplete claim', 'internal inconsistency',
               'evidence-tooling defect', 'repo rule not followed', 'recommendation revised in review',
-              'misread instruction']
+              'misread instruction', 'reviewer wording']
+NOT_AGENT = 'reviewer wording'   # auditor FAILs on reviewer-written text: logged, not agent mistakes
 CAUGHT_BY = ['Self-check', 'Auditor agent', 'Human review']
 
 
@@ -37,6 +38,8 @@ def main():
     print(f"{'category':34}" + ''.join(f'{w:>15}' for w in CAUGHT_BY) + f"{'total':>8}")
     for cat in CATEGORIES:
         print(f'{cat:34}' + ''.join(f'{counts[cat, w]:>15}' for w in CAUGHT_BY) + f'{sum(counts[cat, w] for w in CAUGHT_BY):>8}')
+    agent = [c for c in CATEGORIES if c != NOT_AGENT]
+    print(f"{'agent mistakes':34}" + ''.join(f'{sum(counts[c, w] for c in agent):>15}' for w in CAUGHT_BY) + f'{rows - sum(counts[NOT_AGENT, w] for w in CAUGHT_BY):>8}')
     print(f"{'total':34}" + ''.join(f'{sum(counts[c, w] for c in CATEGORIES):>15}' for w in CAUGHT_BY) + f'{rows:>8}')
 
 
