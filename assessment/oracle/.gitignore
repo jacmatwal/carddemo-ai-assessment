@@ -1,0 +1,3 @@
+# Compiled programs and GnuCOBOL indexed (Berkeley DB) files are rebuilt by the run scripts.
+build/
+work/
