@@ -44,9 +44,9 @@ In the sample, rejections fall from 38 to 23 (C3). 17 more transactions post. 2 
 | The run stops partway ([:562-578](../../app/cbl/CBTRN02C.cbl#L562-L578)) | Accounts already updated stay updated. Under GnuCOBOL, a corrected rerun that started with an empty transaction file charged all three test customers twice ([stopped run](../oracle/out/cases/duplicate/acctdata.txt), [rerun](../oracle/out/cases/rerun/acctdata.txt)) | Saves nothing, so a rerun charges once | 05b §5, F4 |
 | Card or account file can't be read ([:383-391](../../app/cbl/CBTRN02C.cbl#L383-L391), [:395-421](../../app/cbl/CBTRN02C.cbl#L395-L421)) | Not trapped; the record may post unchecked (Inference (Med)) | Stops. Built and tested, but off: retry once, and set the record aside until the third error | 05b §5, F8 |
 | Amount is not a number | No check; IBM leaves the result undefined ([03 §3.6](../03-business-rules.md#36-not-validated-absence-confirmed-by-search)) | Stops and names the record | 05b §5 |
-| Category code, merchant ID, or a balance or limit in the master files is not a number | No check ([03 §3.6](../03-business-rules.md#36-not-validated-absence-confirmed-by-search)) | Stops and names the record | **Proposed here** |
-| Account update fails ([:554-559](../../app/cbl/CBTRN02C.cbl#L554-L559)) | Carries on (E5) | Stops | **Proposed here** |
-| A daily record is not 350 bytes, or a master file has a duplicate key | Can't arise from the original's file types | Stops | **Proposed here** |
+| Category code, merchant ID, or a balance or limit on an account being posted is not a number | No check ([03 §3.6](../03-business-rules.md#36-not-validated-absence-confirmed-by-search)) | Stops and names the record | 05b §5, approved after the build |
+| Account update fails ([:554-559](../../app/cbl/CBTRN02C.cbl#L554-L559)) | Carries on (E5) | Stops | 05b §5, approved after the build |
+| A daily record is not 350 bytes, or a master file has a duplicate key or a record that is too long | The original's file definitions fix the record length ([:65-97](../../app/cbl/CBTRN02C.cbl#L65-L97)), and its keyed files can't hold duplicate keys | Stops | 05b §5, approved after the build |
 | Overflow leaves exactly zero | GnuCOBOL writes −0 | Writes +0 | 05b §5, D4 |
 | Filler in a new category balance record | Leftover bytes from the last record read (P2) | Spaces | 05b §4 (not compared) |
 | A date is not `YYYY-MM-DD` ([:414](../../app/cbl/CBTRN02C.cbl#L414)) | Compared as text | Same, and listed in `odd_dates.txt` | 05b §5 |

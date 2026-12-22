@@ -48,7 +48,7 @@ The line counts cover COBOL only. TRANBKP and COMBTRAN are sort and copy jobs wi
 | **F4.** A failure partway through posting can charge customers twice on rerun. Confirmed with three test accounts under GnuCOBOL, starting the rerun with an empty transaction file ([rebuild](rebuild/README.md#where-it-differs-on-purpose)). | All or nothing per run |
 | **F8.** Some read errors are not trapped, so a transaction may post unchecked (Inference (Med), [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision)). | Retry once if the error is temporary, then stop |
 
-Six smaller decisions for slice 1: [05b §5](05b-build-spec-cbtrn02c.md#5-decisions-before-build).
+Nine smaller decisions for slice 1: [05b §5](05b-build-spec-cbtrn02c.md#5-decisions-before-build).
 
 ## 5. Size
 

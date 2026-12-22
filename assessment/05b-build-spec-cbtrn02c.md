@@ -2,7 +2,7 @@
 
 Detail behind slice 1 (posting) of the [project scope](05-scope.md). Until 2026-12-22 this document was `05-scope.md`; its section numbers are unchanged, so "05 §1" to "05 §6" in the failure log, the review log and commit messages means the sections here. The expansion list that log rows 57, 61 and 78 discuss was replaced; it is in the git history (commit 636ac3b).
 
-**Status, 2026-12-22:** built as [rebuild/](rebuild/README.md), using the recommended defaults in §5. Not done: z/OS confirmation, the VSAM adapter (§3), and running the original under read or write errors, except the duplicate ID. The rebuild also stops in some cases §5 does not cover; they are marked "Proposed here" in [its list of differences](rebuild/README.md#where-it-differs-on-purpose).
+**Status, 2026-12-22:** built as [rebuild/](rebuild/README.md), using the recommended defaults in §5. Not done: z/OS confirmation, the VSAM adapter (§3), and running the original under read or write errors, except the duplicate ID. The last three rows of §5 were added after the build and approved by the reviewer ([human-review-log.md](human-review-log.md)).
 
 ## 1. Technical qualification
 
@@ -24,7 +24,7 @@ Rebuild CBTRN02C in Python on the same record layouts; outputs byte-identical to
 ## 4. Acceptance criteria
 
 1. Sample data: DALYREJS, ACCOUNT, TCATBAL, TRANSACT, return code, SYSOUT counts and create messages equal the oracle's byte for byte ([03b §2](03b-oracle-comparison.md#2-cbtrn02c-oracle-vs-trace)).
-2. Synthetic records for every case in [03 §5.2](03-business-rules.md#52-what-the-sample-cannot-test); expected results from the oracle, except D4 zero sign, fault cases and non-numeric amount ([03 §3.6](03-business-rules.md#36-not-validated-absence-confirmed-by-search)): z/OS run, rule text or §5 decision.
+2. Synthetic records for every case in [03 §5.2](03-business-rules.md#52-what-the-sample-cannot-test); expected results from the oracle, except D4 zero sign, fault cases and non-numeric values ([03 §3.6](03-business-rules.md#36-not-validated-absence-confirmed-by-search)): z/OS run, rule text or §5 decision.
 3. Excluded bytes ([03b §6.2](03b-oracle-comparison.md#62-bytes-not-compared-with-the-trace) table): TRANSACT 305–330 (clock; format checked) and 331–350 (O3); TCATBAL 29–50 of created records (P2).
 
 ## 5. Decisions before build
@@ -40,12 +40,15 @@ Rebuild CBTRN02C in Python on the same record layouts; outputs byte-identical to
 | [D4](03-business-rules.md#35-data-types-a-rebuild-must-match) zero sign | After an overflow to zero, write +0 or −0? GnuCOBOL writes −0; IBM documents +0 for zero results of arithmetic statements ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) I6). | +0; confirm in the z/OS run | The oracle is not the production compiler for this byte. Only values above field capacity reach it. |
 | [Non-numeric amount](03-business-rules.md#36-not-validated-absence-confirmed-by-search) | What happens when `DALYTRAN-AMT` is not numeric? IBM leaves the result undefined; the NUMCHECK option gives no check (default), a warning, or an abend ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) I10). | Stop the run and report the record | Same as the abend setting. Posting an undefined amount is unsafe. Confirm the production options. |
 | [Open Question 4](03-business-rules.md#6-open-questions) | What date format do `DALYTRAN-ORIG-TS` and `ACCT-EXPIRAION-DATE` use in production? | Compare as text, as coded; list dates not in `YYYY-MM-DD` form in a separate data-quality file, not SYSOUT | V4 is correct only for that format (D5). SYSOUT stays byte-identical. |
+| Other values that are not numbers (added 2026-12-22) | What happens when a category code, a merchant ID, or a balance or limit on an account being posted is not numeric? CBTRN02C does not check ([03 §3.6](03-business-rules.md#36-not-validated-absence-confirmed-by-search)). | Stop the run and report the record | Same reason as the non-numeric amount. |
+| Account update fails (added 2026-12-22) | CBTRN02C carries on and still writes the transaction ([L554-L559](../app/cbl/CBTRN02C.cbl#L554-L559), E5). Keep? | Stop the run | The transaction would be recorded without changing the balance. With F4, nothing from the stopped run is saved. |
+| Malformed files (added 2026-12-22) | What happens when a daily record is not 350 bytes, or a master file has a duplicate key or a record that is too long? | Stop the run | The original's file definitions fix the record length ([L65-L97](../app/cbl/CBTRN02C.cbl#L65-L97)), and its keyed files can't hold duplicate keys. Text files allow both. |
 
 ## 6. Risks, size, expansion
 
 **Risks**
 
-- Compiler-dependent; production compiler and options UNKNOWN ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) last table, [03b Open Question 5](03b-oracle-comparison.md#8-open-questions)): FILLER bytes in P2 and O3 (excluded, §4); D4 zero sign and non-numeric amount (§5).
+- Compiler-dependent; production compiler and options UNKNOWN ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) last table, [03b Open Question 5](03b-oracle-comparison.md#8-open-questions)): FILLER bytes in P2 and O3 (excluded, §4); D4 zero sign and non-numeric values (§5).
 - Overflow truncation (D3, D4) is documented by IBM. Inference (High): some over-limit transactions post, as under GnuCOBOL ([03b §6.4](03b-oracle-comparison.md#64-synthetic-records) table); F5 in §5.
 - Oracle is GnuCOBOL; z/OS parity unproven ([03b §7](03b-oracle-comparison.md#7-limits-of-this-oracle)). ASCII sample not byte-compared with EBCDIC ([03 Open Question 5](03-business-rules.md#6-open-questions)).
 - RC 4 ([03b §2](03b-oracle-comparison.md#2-cbtrn02c-oracle-vs-trace) row 5) may stop the next job ([03 Open Question 7](03-business-rules.md#6-open-questions)).

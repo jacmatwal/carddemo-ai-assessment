@@ -179,6 +179,16 @@ class Decisions(unittest.TestCase):
             with self.assertRaisesRegex(posting.Stop, 'ERROR REWRITING ACCOUNT FILE'):
                 self.post()
 
+    def test_a_master_balance_that_is_not_a_number_stops_the_run(self):
+        daily, xref, accounts, balances = posting.load(CASES / 'corrected')
+        accounts.records[ACCOUNT_1] = posting.put(accounts.records[ACCOUNT_1], posting.ACCT_LIMIT, ' ' * 12)
+        with self.assertRaisesRegex(posting.Stop, 'DAILY RECORD 1, ID CASE000000000001: LIMIT IS NOT NUMERIC'):
+            posting.PostingRun(xref, accounts, balances).run(daily)
+
+    def test_a_master_record_that_is_too_long_stops_the_run(self):
+        with self.assertRaisesRegex(posting.Stop, 'LONGER THAN 50 BYTES'):
+            posting.read_lines(CASES / 'corrected/acctdata.txt', 'ACCOUNT MASTER FILE', 50)
+
     def test_a_duplicate_key_in_a_master_file_stops_the_run(self):
         with self.assertRaisesRegex(posting.Stop, 'DUPLICATE KEY'):
             posting.KeyedFile(['1' * 50, '1' * 50], 11)

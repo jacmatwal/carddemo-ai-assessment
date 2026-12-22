@@ -227,10 +227,13 @@ class PostingRun:
 def read_lines(path, name, length=0):
     try:
         with open(path, encoding='latin-1', newline='\n') as f:
-            return [line.rstrip('\r\n').ljust(length) for line in f]
+            records = [line.rstrip('\r\n').ljust(length) for line in f]
     except OSError as error:                                                                # E1
         status = '35' if isinstance(error, FileNotFoundError) else '30'
         raise Stop(f'ERROR OPENING {name}\n{status_line(status)}') from None
+    if length and any(len(r) > length for r in records):
+        raise Stop(f'{name} HAS A RECORD LONGER THAN {length} BYTES')
+    return records
 
 
 def load(folder, daily=None):
