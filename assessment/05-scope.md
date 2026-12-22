@@ -1,58 +1,95 @@
-# 05 – Scope: First Modernization Project, CBTRN02C (Day 4)
+# 05 – Scope: First Project, Card Posting to Statement
 
-## 1. Technical qualification
+Written as if CardDemo were a customer's production system. Detail for the first slice: [05b](05b-build-spec-cbtrn02c.md).
 
-- **System**: AWS CardDemo, mainframe credit-card application (COBOL, CICS, VSAM, JCL); 31 COBOL programs, 20,650 lines ([01 §1.1](01-inventory.md#11-base-application) row "COBOL source total / lines"; [01 C5, C6](01-inventory.md#appendix--count-commands)).
-- **Module**: CBTRN02C, batch daily posting (job POSTTRAN), 731 lines ([03 C2](03-business-rules.md#appendix--count-commands)).
-- **Integrations**: six files ([03 §1.1](03-business-rules.md#11-files) table); no `EXEC CICS` ([01 §1.1](01-inventory.md#11-base-application)); only `CALL`: `CEE3ABD`, abend ([02 §4](02-dependency-map.md#4-static-calls)).
-- **Access needed**: production compiler options, or one z/OS run; production POSTTRAN files; operations runbook; business owner.
-- **Feasibility of an agent-assisted rebuild with automated parity validation against the legacy program** (agents rebuild, an automated validator proves parity with the legacy program). Inference (High): feasible; unmodified source under GnuCOBOL matches the agent's trace: 24 of 24 checks ([03b §2](03b-oracle-comparison.md#2-cbtrn02c-oracle-vs-trace) table; [03b C51](03b-oracle-comparison.md#appendix--count-commands)). Open: z/OS, most synthetic cases, §5.
+**The project:** rebuild the six batch jobs that post card transactions, charge interest, report, and produce statements. Prove each one against the original, then run both side by side through one month-end.
 
-## 2. Unit of work
+**Why this one:** it moves customers' money. Running two of its programs already confirmed two behaviours that affect customers' accounts (F1, F9 below).
 
-Rebuild CBTRN02C in Python on the same record layouts; outputs byte-identical to §4's expected results.
+## 1. Fit check
 
-## 3. In / out of scope
+| Check | Status | We stop if |
+|---|---|---|
+| Bounded | 6 jobs, 5 COBOL programs, 3,186 lines (C1), no CICS in them (C2) | The boundary can't be agreed |
+| Source | In the repo, Apache 2.0 ([LICENSE:2-4](../LICENSE#L2-L4)) | The customer can't show it owns the source or may change it |
+| Original can be run | CBTRN02C and CBACT04C: yes ([03b](03b-oracle-comparison.md)). The other three: not tried | There is no test run and no captured output to compare with |
+| Access | UNKNOWN: compiler options, one month-end's input and output files, runbook. The report's date-range input (DATEPARM) has no sample in the repo | It isn't granted by the start date |
+| Decision-maker | UNKNOWN | Nobody is named to make the section 4 decisions |
 
-- **In**: rules V1–V7, P1–P8, E1–E10, O1–O4, D1–D5 ([03 §3](03-business-rules.md#3-rules-catalog)); VSAM keyed-file adapter; parity harness; synthetic records.
-- **Out**: CBACT04C (defect F9, [03b §4](03b-oracle-comparison.md#4-f9-confirmed)); online screens; other batch jobs; JCL, scheduler changes; data migration, EBCDIC conversion; behaviour changes not approved in §5.
+## 2. In scope
 
-## 4. Acceptance criteria
-
-1. Sample data: DALYREJS, ACCOUNT, TCATBAL, TRANSACT, return code, SYSOUT counts and create messages equal the oracle's byte for byte ([03b §2](03b-oracle-comparison.md#2-cbtrn02c-oracle-vs-trace)).
-2. Synthetic records for every case in [03 §5.2](03-business-rules.md#52-what-the-sample-cannot-test); expected results from the oracle, except D4 zero sign, fault cases and non-numeric amount ([03 §3.6](03-business-rules.md#36-not-validated-absence-confirmed-by-search)): z/OS run, rule text or §5 decision.
-3. Excluded bytes ([03b §6.2](03b-oracle-comparison.md#62-bytes-not-compared-with-the-trace) table): TRANSACT 305–330 (clock; format checked) and 331–350 (O3); TCATBAL 29–50 of created records (P2).
-
-## 5. Decisions before build
-
-| Item | Question | Recommended default | Why |
+| Slice | Jobs | Programs | Lines (C1) |
 |---|---|---|---|
-| [F1](03-business-rules.md#4-findings-for-the-modernization-decision) | Should a credit make the over-limit test stricter for later purchases? | Keep as coded | Parity is the acceptance test. A change is a separate, tested release. |
-| [F2](03-business-rules.md#4-findings-for-the-modernization-decision) | When V3 and V4 both fail, report both reasons? | Keep: [103](03-business-rules.md#31-validation-reject-reasons) (V4) only | DALYREJS has one reason field (O1). |
-| [F4](03-business-rules.md#4-findings-for-the-modernization-decision) | An abend in the TRANSACT write leaves ACCOUNT and TCATBAL updated, so a rerun posts twice (Inference (High)). | All or nothing per run: write new files, replace the old ones only on success | Outputs of a clean run are unchanged; a rerun after a failure is safe. Fault-case behaviour (P7, E4) changes. |
-| [F8](03-business-rules.md#4-findings-for-the-modernization-decision) | An I/O error other than "not found" on the XREF or ACCOUNT read is not trapped; the record may post without V3/V4 (Inference (Med)). | Retry the read once on a transient file status (which statuses: [03 Open Question 12](03-business-rules.md#6-open-questions)). If it fails again, or on any other status, stop the run with an abend, as the program's other fatal errors do (code 999, [CBTRN02C.cbl:707-711](../app/cbl/CBTRN02C.cbl#L707-L711)), and log the failing key and file status. **Business-owner option**: after a failed retry, write the record to DALYREJS with a new reason code 104 (proposed; description text to be agreed; CBTRN02C uses [100](../app/cbl/CBTRN02C.cbl#L385), [101](../app/cbl/CBTRN02C.cbl#L397), [102](../app/cbl/CBTRN02C.cbl#L410), [103](../app/cbl/CBTRN02C.cbl#L417) and [109](../app/cbl/CBTRN02C.cbl#L556)) and continue. It counts as a reject, so it is in the rejected count and sets RC 4 (E7, [L228-L231](../app/cbl/CBTRN02C.cbl#L228-L231)). A circuit breaker stops the run at the 3rd such error (proposed threshold). The option covers only these two reads: errors once posting starts (E3, E4, E5) are not quarantined, because TCATBAL or ACCOUNT may already be updated (P7). | Depends on F4 (all or nothing per run): a stop commits nothing, so a rerun is safe. Inference (High): the abend also makes the JCL delete the new reject file ([POSTTRAN.jcl:34](../app/jcl/POSTTRAN.jcl#L34), `DISP=(NEW,CATLG,DELETE)`). Without F4, a rerun after a stop posts earlier records twice, if TRANSACT is emptied first (Inference (High), F4, [03 Open Question 3](03-business-rules.md#6-open-questions)). The two reads run in validation, before posting ([CBTRN02C.cbl:210-215](../app/cbl/CBTRN02C.cbl#L210-L215)), so quarantine leaves no partial update. Posting an unvalidated record is unsafe; only fault injection reaches this path (E6). Refines 03's plain fail-fast. |
-| [Open Question 3](03-business-rules.md#6-open-questions) | What must TRANSACT hold when POSTTRAN starts? | Empty, as after TRANBKP, which deletes and redefines it ([02 §2.1](02-dependency-map.md#21-data-flow-between-jobs)); the oracle run also starts without the file ([03b §1](03b-oracle-comparison.md#1-method)). | `OPEN OUTPUT` (O2). The job order is UNKNOWN: operations must confirm TRANBKP runs first. |
-| [F5](03-business-rules.md#4-findings-for-the-modernization-decision) | Results above the `WS-TEMP-BAL` capacity are truncated, so some over-limit transactions post (D3). Keep? | Keep as coded | Parity is the acceptance test; no sample value is near capacity ([03b §6.1](03b-oracle-comparison.md#61-capacities-and-bounds) table). |
-| [D4](03-business-rules.md#35-data-types-a-rebuild-must-match) zero sign | After an overflow to zero, write +0 or −0? GnuCOBOL writes −0; IBM documents +0 for zero results of arithmetic statements ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) I6). | +0; confirm in the z/OS run | The oracle is not the production compiler for this byte. Only values above field capacity reach it. |
-| [Non-numeric amount](03-business-rules.md#36-not-validated-absence-confirmed-by-search) | What happens when `DALYTRAN-AMT` is not numeric? IBM leaves the result undefined; the NUMCHECK option gives no check (default), a warning, or an abend ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) I10). | Stop the run and report the record | Same as the abend setting. Posting an undefined amount is unsafe. Confirm the production options. |
-| [Open Question 4](03-business-rules.md#6-open-questions) | What date format do `DALYTRAN-ORIG-TS` and `ACCT-EXPIRAION-DATE` use in production? | Compare as text, as coded; list dates not in `YYYY-MM-DD` form in a separate data-quality file, not SYSOUT | V4 is correct only for that format (D5). SYSOUT stays byte-identical. |
+| 1. Posting | [POSTTRAN](../app/jcl/POSTTRAN.jcl#L23) | CBTRN02C | 731 |
+| 2. Interest and merge | [INTCALC](../app/jcl/INTCALC.jcl#L22), [TRANBKP](../app/jcl/TRANBKP.jcl#L23-L62), [COMBTRAN](../app/jcl/COMBTRAN.jcl#L22-L48) | CBACT04C | 652 |
+| 3. Report | [TRANREPT](../app/jcl/TRANREPT.jcl#L23-L80) | CBTRN03C | 649 |
+| 4. Statements | [CREASTMT](../app/jcl/CREASTMT.JCL#L22-L96) | CBSTM03A, CBSTM03B | 1,154 |
 
-## 6. Risks, size, expansion
+The line counts cover COBOL only. TRANBKP and COMBTRAN are sort and copy jobs with no COBOL, and TRANREPT and CREASTMT also sort or filter before their program runs ([TRANREPT.jcl:37-48](../app/jcl/TRANREPT.jcl#L37-L48), [CREASTMT.JCL:44-54](../app/jcl/CREASTMT.JCL#L44-L54)); that logic is in scope.
 
-**Risks**
+**Out:** online screens, including the one that requests the report ([CORPT00C.cbl:94](../app/cbl/CORPT00C.cbl#L94)); PDF conversion (TXT2PDF1); the jobs that load reference data and starting balances; the jobs that close and reopen online files around batch; data migration; and cutover. Online programs also update the account and transaction files ([02 §3](02-dependency-map.md#3-program-to-file-matrix)), so the rebuilt jobs run on copies until a later project moves those programs.
 
-- Compiler-dependent; production compiler and options UNKNOWN ([03b §6.6](03b-oracle-comparison.md#66-what-ibm-documents) last table, [03b Open Question 5](03b-oracle-comparison.md#8-open-questions)): FILLER bytes in P2 and O3 (excluded, §4); D4 zero sign and non-numeric amount (§5).
-- Overflow truncation (D3, D4) is documented by IBM. Inference (High): some over-limit transactions post, as under GnuCOBOL ([03b §6.4](03b-oracle-comparison.md#64-synthetic-records) table); F5 in §5.
-- Oracle is GnuCOBOL; z/OS parity unproven ([03b §7](03b-oracle-comparison.md#7-limits-of-this-oracle)). ASCII sample not byte-compared with EBCDIC ([03 Open Question 5](03-business-rules.md#6-open-questions)).
-- RC 4 ([03b §2](03b-oracle-comparison.md#2-cbtrn02c-oracle-vs-trace) row 5) may stop the next job ([03 Open Question 7](03-business-rules.md#6-open-questions)).
-- Production volume and data quality: UNKNOWN ([03 Open Question 11](03-business-rules.md#6-open-questions)).
+## 3. Done means
 
-**Size** (Inference (Med), estimates; one engineer plus agents): rebuild and sample parity 2 days; synthetic and fault cases 2 days; z/OS confirmation 1–2 days plus access lead time. Total 5–6 days.
+1. Every output file matches the original byte for byte, except exclusions agreed in writing (clock timestamps, filler bytes the program never sets). Both versions run with the same fixed clock, because the report picks transactions by that timestamp ([TRANREPT.jcl:42-48](../app/jcl/TRANREPT.jcl#L42-L48)).
+2. Test records cover each rule the production sample never triggers.
+3. One full month-end runs in parallel, with every difference explained.
 
-**Expansion plan**, in order ([02 §2.1](02-dependency-map.md#21-data-flow-between-jobs), [§3](02-dependency-map.md#3-program-to-file-matrix)):
+## 4. Decisions the customer makes before build
 
-1. CBACT04C (INTCALC): reads TCATBAL, updates ACCOUNT (POSTTRAN outputs); oracle runs it; sample group IDs blank ([03b](03b-oracle-comparison.md) N3).
-2. TRANBKP, COMBTRAN: IDCAMS and SORT only; back up TRANSACT, reload it with interest.
-3. CBTRN03C, TRANREPT's report step: reads a TRANSACT copy, writes only the report.
-4. CBSTM03A/B (CREASTMT): statements from TRANSACT, account, cross-reference, customer data.
-5. COTRN02C, COBIL00C: online, also write TRANSACT; need CICS screen redesign.
+| Decision | Our default |
+|---|---|
+| **F1.** A return counts against the credit limit. In the sample, 20 of 38 rejected purchases would pass if returns were netted, taking each on its own ([03 C20](03-business-rules.md#appendix--count-commands), our trace). Fix it? | Match the original first; fix as a separate, tested release |
+| **F9.** The last account in each interest run never gets its interest added, and its cycle totals, which feed the credit-limit check, are not reset ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)). Fix it? | Same |
+| **Report total.** At end of file the report adds the last transaction's amount again, so the final page and grand totals are too high or low by that amount ([CBTRN03C.cbl:200-203](../app/cbl/CBTRN03C.cbl#L200-L203), after [:287](../app/cbl/CBTRN03C.cbl#L287)). Inference (High): read from the code, not run. Fix it? | Same |
+| **Statement limits.** The statement program has room for 51 cards and 10 transactions per card ([CBSTM03A.CBL:225-230](../app/cbl/CBSTM03A.CBL#L225-L230)) and never checks for more ([L818-L829](../app/cbl/CBSTM03A.CBL#L818-L829)). What should happen above that? | Match the original within the limits; remove them in the rebuild |
+| **F4.** A failure partway through posting can double-post on rerun (Inference (High), [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision)). | All or nothing per run |
+| **F8.** Some read errors are not trapped, so a transaction may post unchecked (Inference (Med), [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision)). | Retry once if the error is temporary, then stop |
+
+Six smaller decisions for slice 1: [05b §5](05b-build-spec-cbtrn02c.md#5-decisions-before-build).
+
+## 5. Size
+
+Inference (Low), to be re-estimated after slice 1: **about 13 weeks**, one engineer plus agents.
+
+| Part | Weeks | Basis |
+|---|---|---|
+| Access, and rules for the other four programs | 3 | Assumption. Only CBTRN02C has a rules catalog today; the other four are 2,455 lines (C1) |
+| Build and prove | 5 | Slice 1's estimate, 5–6 days for 731 lines ([05b §6](05b-build-spec-cbtrn02c.md#6-risks-size-expansion)), scaled to 3,186 lines. Sort and copy steps are not in that estimate |
+| Parallel run | 5 | Must include a month-end: Control-M runs INTCALC monthly ([CardDemo.controlm:69](../app/scheduler/CardDemo.controlm#L69)) |
+
+## 6. Risks
+
+- **Statements are the hardest slice.** CBSTM03A rewrites its own jumps ([CBSTM03A.CBL:300-310](../app/cbl/CBSTM03A.CBL#L300-L310)) and reads z/OS control blocks ([L266-L291](../app/cbl/CBSTM03A.CBL#L266-L291)). Inference (High): it won't run unmodified off the mainframe. Its expected output has to come from z/OS, or from a copy with the control-block section removed; that section only displays job details. Neither has been tried.
+- **Job order is UNKNOWN.** The two scheduler files cover different jobs and neither orders all six; the report job runs on request from an online screen ([02 §2.2](02-dependency-map.md#22-scheduled-chains)).
+- **Our proof so far uses GnuCOBOL, not z/OS** ([03b §7](03b-oracle-comparison.md#7-limits-of-this-oracle)).
+
+## 7. Next projects
+
+| Project | Lines (C3) | Why next |
+|---|---|---|
+| Transaction entry and bill payment (COTRN02C, COBIL00C) | 1,355 | They write the transaction file ([COTRN02C.cbl:713](../app/cbl/COTRN02C.cbl#L713), [COBIL00C.cbl:512](../app/cbl/COBIL00C.cbl#L512)); bill payment also updates accounts ([COBIL00C.cbl:379](../app/cbl/COBIL00C.cbl#L379)) |
+| Account update (COACTUPC) | 4,236 | Last online program that updates accounts ([COACTUPC.cbl:4066](../app/cbl/COACTUPC.cbl#L4066)). Screens that only read these files still need a plan before cutover |
+
+## 8. Open questions
+
+| # | Question | Who answers |
+|---|---|---|
+| 1 | Who owns the source and may change it? | Customer legal |
+| 2 | Which compiler options does production use? | Mainframe team |
+| 3 | Can we have one month-end's input and output files, and the runbook? | Operations |
+| 4 | Who makes the section 4 decisions? | Executive sponsor |
+| 5 | In what order do the six jobs run? | Operations |
+
+<details>
+<summary>Count commands</summary>
+
+Run from the repo root. Inside table cells, `\|` stands for a plain `|`.
+
+| ID | Command | Result |
+|---|---|---|
+| C1 | `cd app/cbl; wc -l CBTRN02C.cbl CBACT04C.cbl CBTRN03C.cbl CBSTM03A.CBL CBSTM03B.CBL; cat CBSTM03A.CBL CBSTM03B.CBL \| wc -l; cat CBACT04C.cbl CBTRN03C.cbl CBSTM03A.CBL CBSTM03B.CBL \| wc -l` | 731, 652, 649, 924, 230; total 3,186; CBSTM03A plus CBSTM03B 1,154; all but CBTRN02C 2,455 |
+| C2 | `cd app/cbl; cat CBTRN02C.cbl CBACT04C.cbl CBTRN03C.cbl CBSTM03A.CBL CBSTM03B.CBL \| grep -c 'EXEC CICS'` | 0 |
+| C3 | `cd app/cbl; cat COTRN02C.cbl COBIL00C.cbl \| wc -l; wc -l < COACTUPC.cbl` | 1,355; 4,236 |
+
+</details>

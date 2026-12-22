@@ -242,7 +242,7 @@ What changes in 03:
 
 These are the 6.4 manuals. The production compiler, version and options are UNKNOWN (Open Question 5). The I2 and I7 sentences appear word for word in the 6.3 Language Reference (SC27-8713-02, https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf). PG [p. 242](https://publibfp.dhe.ibm.com/epubs/pdf/igy6pg40.pdf#page=278) ties the TRAP runtime option to `ON SIZE ERROR` handling; CBTRN02C codes no `ON SIZE ERROR` (C81). Inference (Med): TRAP does not change this program's results; the page does not address TRAP without `ON SIZE ERROR`.
 
-The Day 4 scope carries these risks: [05-scope.md §6](05-scope.md#6-risks-size-expansion).
+The build spec carries these risks: [05b §6](05b-build-spec-cbtrn02c.md#6-risks-size-expansion).
 
 ## 7. Limits of this oracle
 

@@ -146,7 +146,7 @@ Fact: no job in `app/jcl` or `app/proc` writes the four seed PS files; the reloa
 
 ### 2.2 Scheduled chains
 
-The two scheduler files disagree (Open Question 5). Both are shown as written.
+The two scheduler files cover different jobs; no file orders the whole batch cycle (01 Open Question 5). Both are shown as written.
 
 ```mermaid
 flowchart LR
