@@ -24,7 +24,7 @@ Open Question 8 in [03-business-rules.md](03-business-rules.md) said the expecte
 | Inputs | Sample files from `app/data/ASCII`, every record's content unchanged. Three changes while loading: CRs removed from `tcatbal.txt`; newlines removed from the fixed-length DALYTRAN; `cardxref.txt` lines are 36 bytes and are padded with spaces to the 50-byte record (C70). | run scripts, step 2 |
 | Starting state | TRANSACT does not exist before a run. The run script deletes the work folder ([run_cbtrn02c.sh:24](oracle/run_cbtrn02c.sh#L24)), and CBTRN02C creates the file with `OPEN OUTPUT` ([CBTRN02C.cbl:256](../app/cbl/CBTRN02C.cbl#L256)). So O2 and 03 Open Question 3 (a TRANSACT that already holds records) are not exercised. | – |
 | Capture | [DUMPIDX](oracle/tools/DUMPIDX.cbl) writes each indexed record as one text line at its full length (ACCOUNT 300, TCATBAL 50, TRANSACT 350 bytes) because the run sets `COB_LS_FIXED=TRUE` ([run_cbtrn02c.sh:57](oracle/run_cbtrn02c.sh#L57)). Without it GnuCOBOL drops trailing spaces, as the first version of this run did (failure log). `fold` splits DALYREJS into 430-byte lines. | – |
-| Abend path | Not reached in any run: no `ABENDING PROGRAM` and no shim message (C58). | – |
+| Abend path | Not reached in any run in this doc: no `ABENDING PROGRAM` and no shim message (C58). The rebuild's duplicate-ID case, run later, reaches it ([rebuild](rebuild/README.md)). | – |
 | Comparison | [compare_cbtrn02c.py](oracle/compare_cbtrn02c.py) loads [trace_sample.py](scripts/trace_sample.py) unchanged with `runpy` and checks each item. Negative test: changing one reject reason in a copy of the output gives 22 MATCH, 2 MISMATCH (C59). | – |
 
 ## 2. CBTRN02C: oracle vs trace
@@ -81,7 +81,7 @@ F1 claims that the −579.88 credit on [dailytran.txt:154](../app/data/ASCII/dai
 
 With the oracle's own account state: 933.10 − (−579.88) + 955.11 = 2,468.09 > 2,065.00, so 102. Without the credit: 933.10 − 0 + 955.11 = 1,888.21 ≤ 2,065.00, and the oracle posts it. F1's mechanism is confirmed by the program, not only by the trace. Without the credit, account 7 reaches its limit at a later record: the reject moves from line 155 to line 243.
 
-Not testable by the oracle: F1's "net formula" figures (1,308.33 for line 155; 20 of 38 rejects would pass). They describe a formula the program does not contain. They stay trace arithmetic.
+Not testable by the oracle: F1's "net formula" figures (1,308.33 for line 155; 20 of 38 rejects would pass). They describe a formula the program does not contain. They stay trace arithmetic. A copy of the program with that formula was run later: line 155 posts, and the whole sample gives 23 rejects ([rebuild](rebuild/README.md#what-fixing-f1-would-change)).
 
 ## 4. F9: confirmed
 
@@ -112,7 +112,7 @@ Other 03 labels with new oracle evidence (labels unchanged):
 | 03 rule | Evidence | Why the label stays |
 |---|---|---|
 | E7 "Inference (High): otherwise 0" | The 2-record prefix run has no rejects and ends with RC 0 (C78) | GnuCOBOL only; the z/OS default return code is not tested |
-| P6 "Inference (Med): a numeric MOVE can normalize the sign" | TRANSACT bytes 1–304 equal the daily record on all 262 records (row 12), under all four settings (§6.3) | The sign normalization the inference describes is compiler-option dependent; z/OS not tested |
+| P6 "Inference (Med): a numeric MOVE can normalize the sign" | TRANSACT bytes 1–304 equal the daily record on all 262 records (row 12), under all four settings (§6.3). An amount with no sign was normalized in a later run ([rebuild cases](oracle/out/cases/rules/transact.txt)) | The sign normalization the inference describes is compiler-option dependent; z/OS not tested |
 
 Labels changed in 03:
 
@@ -250,7 +250,7 @@ The build spec carries these risks: [05b §6](05b-build-spec-cbtrn02c.md#6-risks
 |---|---|
 | GnuCOBOL, not IBM Enterprise COBOL; Berkeley DB, not VSAM; ASCII, not EBCDIC | Inference (High): same results on z/OS for the compared bytes on this data. The programs use only plain MOVE/ADD/COMPUTE, keyed READ/WRITE/REWRITE and INITIALIZE, all with 2-decimal fields. No value nears its capacity (§6.1), and results did not change across four compiler settings (§6.3). Not proven. |
 | Initial WORKING-STORAGE content | Differs by setting (§6.3) and by platform: it decides the TRANSACT FILLER (N2), and the TCATBAL FILLER whenever a run starts with a create (N1, §6.4). |
-| Sample data plus 10 synthetic records | Of the paths 03 §5.2 lists as needing synthetic records, only D3/D4 overflow and the P2 FILLER cases were run (§6.4). The others were not. |
+| Sample data plus 10 synthetic records | Of the paths 03 §5.2 lists as needing synthetic records, only D3/D4 overflow and the P2 FILLER cases were run here (§6.4). The others, except the non-numeric amount, were run later with the [rebuild's cases](rebuild/README.md#does-it-match-the-original). |
 | One extra shim for CBACT04C (PARM driver) | It passes the JCL PARM text; CBACT04C uses it only for the SYSTRAN `TRAN-ID` prefix ([CBACT04C.cbl:475-479](../app/cbl/CBACT04C.cbl#L475-L479)). Every SYSTRAN ID starts with `2022071800` (C67). |
 
 ## 8. Open Questions

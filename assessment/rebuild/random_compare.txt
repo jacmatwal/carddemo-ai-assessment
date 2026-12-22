@@ -1,0 +1,4 @@
+runs compared: 50 (25 as coded, 25 with the F1 fix)
+transactions: 50000; posted 20003; rejected {'0100': 2094, '0101': 3110, '0102': 10521, '0103': 14272}
+results too large for their field (D3, D4): 4267
+runs with a difference: 0

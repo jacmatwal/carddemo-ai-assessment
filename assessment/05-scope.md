@@ -4,7 +4,7 @@ Written as if CardDemo were a customer's production system. Detail for the first
 
 **The project:** rebuild the six batch jobs that post card transactions, charge interest, report, and produce statements. Prove each one against the original, then run both side by side through one month-end.
 
-**Why this one:** it moves customers' money. Running two of its programs already confirmed two behaviours that affect customers' accounts (F1, F9 below).
+**Why this one:** it moves customers' money. Running two of its programs already confirmed three behaviours that affect customers' accounts (F1, F4 and F9 below).
 
 ## 1. Fit check
 
@@ -25,6 +25,8 @@ Written as if CardDemo were a customer's production system. Detail for the first
 | 3. Report | [TRANREPT](../app/jcl/TRANREPT.jcl#L23-L80) | CBTRN03C | 649 |
 | 4. Statements | [CREASTMT](../app/jcl/CREASTMT.JCL#L22-L96) | CBSTM03A, CBSTM03B | 1,154 |
 
+A Python version of slice 1 gives the same output as the original under GnuCOBOL, apart from [listed exceptions](rebuild/README.md); it has not been checked against z/OS or connected to real files.
+
 The line counts cover COBOL only. TRANBKP and COMBTRAN are sort and copy jobs with no COBOL, and TRANREPT and CREASTMT also sort or filter before their program runs ([TRANREPT.jcl:37-48](../app/jcl/TRANREPT.jcl#L37-L48), [CREASTMT.JCL:44-54](../app/jcl/CREASTMT.JCL#L44-L54)); that logic is in scope.
 
 **Out:** online screens, including the one that requests the report ([CORPT00C.cbl:94](../app/cbl/CORPT00C.cbl#L94)); PDF conversion (TXT2PDF1); the jobs that load reference data and starting balances; the jobs that close and reopen online files around batch; data migration; and cutover. Online programs also update the account and transaction files ([02 §3](02-dependency-map.md#3-program-to-file-matrix)), so the rebuilt jobs run on copies until a later project moves those programs.
@@ -39,11 +41,11 @@ The line counts cover COBOL only. TRANBKP and COMBTRAN are sort and copy jobs wi
 
 | Decision | Our default |
 |---|---|
-| **F1.** A return counts against the credit limit. In the sample, 20 of 38 rejected purchases would pass if returns were netted, taking each on its own ([03 C20](03-business-rules.md#appendix--count-commands), our trace). Fix it? | Match the original first; fix as a separate, tested release |
+| **F1.** A return counts against the credit limit. In the sample, fixing it cuts rejections from 38 to 23: 17 more purchases post, and 2 that used to post are rejected ([rebuild](rebuild/README.md#what-fixing-f1-would-change)). Fix it? | Match the original first; fix as a separate, tested release |
 | **F9.** The last account in each interest run never gets its interest added, and its cycle totals, which feed the credit-limit check, are not reset ([03b §4](03b-oracle-comparison.md#4-f9-confirmed)). Fix it? | Same |
 | **Report total.** At end of file the report adds the last transaction's amount again, so the final page and grand totals are too high or low by that amount ([CBTRN03C.cbl:200-203](../app/cbl/CBTRN03C.cbl#L200-L203), after [:287](../app/cbl/CBTRN03C.cbl#L287)). Inference (High): read from the code, not run. Fix it? | Same |
 | **Statement limits.** The statement program has room for 51 cards and 10 transactions per card ([CBSTM03A.CBL:225-230](../app/cbl/CBSTM03A.CBL#L225-L230)) and never checks for more ([L818-L829](../app/cbl/CBSTM03A.CBL#L818-L829)). What should happen above that? | Match the original within the limits; remove them in the rebuild |
-| **F4.** A failure partway through posting can double-post on rerun (Inference (High), [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision)). | All or nothing per run |
+| **F4.** A failure partway through posting can charge customers twice on rerun. Confirmed with three test accounts under GnuCOBOL, starting the rerun with an empty transaction file ([rebuild](rebuild/README.md#where-it-differs-on-purpose)). | All or nothing per run |
 | **F8.** Some read errors are not trapped, so a transaction may post unchecked (Inference (Med), [03 §4](03-business-rules.md#4-findings-for-the-modernization-decision)). | Retry once if the error is temporary, then stop |
 
 Six smaller decisions for slice 1: [05b §5](05b-build-spec-cbtrn02c.md#5-decisions-before-build).

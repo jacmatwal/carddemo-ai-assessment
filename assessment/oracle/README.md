@@ -1,6 +1,6 @@
 # Oracle: CardDemo batch programs compiled and run under GnuCOBOL
 
-Purpose: independent expected results for the parity tests. The program source in `app/cbl` and `app/cpy` is compiled as it is; nothing in `app/` is copied or edited. Results and their comparison with the agent's trace: [03b-oracle-comparison.md](../03b-oracle-comparison.md).
+Purpose: independent expected results for the parity tests. The program source in `app/cbl` and `app/cpy` is compiled as it is; nothing in `app/` is edited. One run uses a changed copy: the F1 fix, one line, made in `work/` by [run_original.sh](../rebuild/run_original.sh). Results and their comparison with the agent's trace: [03b-oracle-comparison.md](../03b-oracle-comparison.md).
 
 ## How to run
 
@@ -16,9 +16,10 @@ From the repo root, on Ubuntu 24.04 with `apt-get install gnucobol3` (GnuCOBOL 3
 | `python3 -I assessment/oracle/check_f9.py` | check finding F9 against that run | CONFIRMED / REFUTED |
 | `assessment/oracle/run_compiler_check.sh` | build CBTRN02C under four compiler settings, run each on the sample and on the synthetic records, compare outputs byte for byte with the `-std=ibm` build | `out/compiler/`, `summary.txt` |
 | `python3 -I assessment/oracle/synthetic/check_synthetic.py` | outcome of each synthetic case under each setting | table |
+| `assessment/rebuild/run_original.sh` | run the original on the rebuild's test cases, and a copy with the F1 fix ([rebuild](../rebuild/README.md)) | `out/cases/` |
 | `python3 -I assessment/oracle/bounds.py` | upper bound of every computed value on the sample data vs field capacity | table |
 
-`run_cbtrn02c.sh` also reads two optional variables: `ORACLE_DATA` (input folder instead of `app/data/ASCII`; used only for [synthetic/](synthetic/)) and `BUILD_NAME` (keeps builds with different options apart).
+`run_cbtrn02c.sh` also reads three optional variables: `ORACLE_SRC` (compile another source file; used only for the F1 fix), `ORACLE_DATA` (input folder instead of `app/data/ASCII`; used for [synthetic/](synthetic/) and the rebuild's cases) and `BUILD_NAME` (keeps builds with different options apart).
 
 `build/` and `work/` hold compiled programs and Berkeley DB files; they are rebuilt on every run and not committed. `out/` holds every captured output as text and is committed.
 
@@ -28,7 +29,7 @@ These stand between the unmodified programs and the platform.
 
 | Shim | File | Used by | Why it is needed |
 |---|---|---|---|
-| `CEE3ABD` stub | [shims/CEE3ABD.cbl](shims/CEE3ABD.cbl) | CBTRN02C, CBACT04C (abend paths only) | Both programs `CALL 'CEE3ABD'` to abend. That is a z/OS Language Environment service; GnuCOBOL has none. The stub prints the abend code and stops with RETURN-CODE = code (OS exit status = code mod 256, so 999 shows as 231). Not reached in any run here. |
+| `CEE3ABD` stub | [shims/CEE3ABD.cbl](shims/CEE3ABD.cbl) | CBTRN02C, CBACT04C (abend paths only) | Both programs `CALL 'CEE3ABD'` to abend. That is a z/OS Language Environment service; GnuCOBOL has none. The stub prints the abend code and stops with RETURN-CODE = code (OS exit status = code mod 256, so 999 shows as 231). Reached only in the rebuild's duplicate-ID case (`out/cases/duplicate/`). |
 | Program search path | `COB_LIBRARY_PATH=build/...` in the run scripts | both | Stands in for the JCL `STEPLIB`. GnuCOBOL finds the dynamically called `CEE3ABD` (and, for CBACT04C, the program itself) through it. |
 | File assignment by environment variable | `DD_<name>=<path>` in the run scripts | both | Stands in for the JCL `DD` statements. With `-std=ibm`, `ASSIGN TO XREFFILE` is an external name, and GnuCOBOL looks up `DD_XREFFILE` at open time. DD names come from POSTTRAN.jcl and INTCALC.jcl. |
 | Loader | [tools/LOADIDX.cbl](tools/LOADIDX.cbl) and step 2 of each run script | both | Builds the indexed files from `app/data/ASCII` with the record length and key(s) of the program's own `SELECT`/`FD`. Record content is copied unchanged; a line shorter than the record is padded with spaces (`cardxref.txt` lines are 36 bytes, the record is 50). Two text fixes happen before loading: `tcatbal.txt` has CRLF line ends on 49 of 50 lines (CRs removed), and DALYTRAN is a fixed 350-byte sequential file (newlines removed). TRANSACT is not loaded: each run starts without it, and CBTRN02C creates it with `OPEN OUTPUT`. |
