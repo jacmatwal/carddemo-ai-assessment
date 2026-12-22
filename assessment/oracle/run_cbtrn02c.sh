@@ -5,9 +5,11 @@
 # assessment/oracle/out/<name>/. Run from anywhere; needs cobc (GnuCOBOL 3.x).
 # Usage: run_cbtrn02c.sh [daily-transaction file] [output name]
 #   defaults: app/data/ASCII/dailytran.txt and cbtrn02c. The other inputs come
-#   from app/data/ASCII unless ORACLE_DATA names another folder (only the
-#   synthetic runs do that). A different daily file is used for the F1
+#   from app/data/ASCII unless ORACLE_DATA names another folder (the
+#   synthetic runs and the rebuild's cases do that). A different daily file is used for the F1
 #   counterfactual and prefix runs (see 03b-oracle-comparison.md).
+#   ORACLE_SRC compiles another source file instead of the unmodified program;
+#   only the scripts in ../rebuild do that, for the F1 fix.
 #   COBFLAGS overrides the compile options; BUILD_NAME keeps builds apart.
 set -euo pipefail
 
@@ -15,6 +17,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OR=$ROOT/assessment/oracle
 BUILD=$OR/build/${BUILD_NAME:-std-ibm}
 DATA=${ORACLE_DATA:-$ROOT/app/data/ASCII}
+SRC=${ORACLE_SRC:-$ROOT/app/cbl/CBTRN02C.cbl}
 DAILY=$(realpath "${1:-$DATA/dailytran.txt}")
 NAME=${2:-cbtrn02c}
 WORK=$OR/work/$NAME
@@ -25,7 +28,7 @@ rm -rf "$WORK" "$OUT"
 mkdir -p "$BUILD" "$WORK" "$OUT"
 
 # 1. Compile: the program as-is, the CEE3ABD shim, the loader and dump tools.
-cobc -x $FLAGS -I "$ROOT/app/cpy" -o "$BUILD/CBTRN02C" "$ROOT/app/cbl/CBTRN02C.cbl"
+cobc -x $FLAGS -I "$ROOT/app/cpy" -o "$BUILD/CBTRN02C" "$SRC"
 cobc -m $FLAGS -o "$BUILD/CEE3ABD.so" "$OR/shims/CEE3ABD.cbl"
 cobc -x $FLAGS -o "$BUILD/LOADIDX" "$OR/tools/LOADIDX.cbl"
 cobc -x $FLAGS -o "$BUILD/DUMPIDX" "$OR/tools/DUMPIDX.cbl"

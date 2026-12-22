@@ -18,3 +18,4 @@ BUILD_NAME=osvs-off COBFLAGS="-std=ibm -fsign=EBCDIC -fno-arithmetic-osvs" "$OR/
 "$OR/run_cbtrn02c.sh"                                  # full sample, default options: out/cbtrn02c
 "$OR/run_cbact04c.sh"                                  # reads out/cbtrn02c
 "$OR/run_compiler_check.sh"                            # 03b section 6: dialects and synthetic records
+"$OR/../rebuild/run_original.sh"                       # the rebuild's cases, and the F1 fix
